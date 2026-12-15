@@ -66,7 +66,7 @@ for (const [sx, y, sw, style] of SPANS) {
   }
 }
 // one-way thin ledges (land from above, press S to drop through)
-const LEDGES = [[140, 1170, 200], [1400, 1270, 200], [2280, 1050, 200], [3600, 1180, 200], [1500, 540, 240]]
+const LEDGES = [[180, 1050, 200], [1400, 1270, 200], [2280, 1050, 200], [3600, 1180, 200], [1500, 540, 240]]
   .map(([x, y, w]) => ({ x: Math.round(x / T) * T, y, w: Math.round(w / T) * T, h: T / 2 }));
 // 45-degree hills sitting on the ground (cx = apex x, k = rows tall)
 const HILLS = [{ cx: 1520, k: 2 }, { cx: 3000, k: 3 }].map(h => ({ ...h, apexY: 1500 - h.k * T }));
@@ -82,14 +82,30 @@ const TR = TREE_SRC.map(src => { const i = new Image(); i.src = src; return i; }
 const TREE_BASE = [41, 56, 146]; // x of each trunk base inside its sprite
 const TREE_S = 2;                // tree sprite scale
 // img: 0 small, 1 medium, 2 big. cx = trunk centre x, y = ground surface the trunk stands on
-const TREES = [{ img: 1, cx: 500, y: 1500 }, { img: 0, cx: 1650, y: 1060 }, { img: 2, cx: 2500, y: 1500 }];
+const TREE_SZ = [[104, 135], [141, 168], [199, 183]], TREE_HP = [160, 220, 300]; // sprite sizes, hit points per size
+// img: 0 small, 1 medium, 2 big. cx = trunk centre x, y = surface the trunk stands on. The big willow stands by the player's start.
+const TREES = [{ img: 2, cx: 312, y: 1500 }, { img: 1, cx: 2232, y: 1500 }, { img: 0, cx: 2700, y: 1500 }];
+for (const t of TREES) {
+  const w = TREE_SZ[t.img][0] * TREE_S, h = TREE_SZ[t.img][1] * TREE_S;
+  t.box = { x: t.cx - TREE_BASE[t.img] * TREE_S, y: t.y - h, w, h };
+  t.max = t.hp = TREE_HP[t.img]; t.dead = false; t.hurt = 0;
+  t.pts = [{ x: t.cx, y: t.y - h * 0.2 }, { x: t.box.x + w / 2, y: t.y - h * 0.5 }, { x: t.box.x + w / 2, y: t.y - h * 0.7 }]; // spots robots aim at
+}
+const treeNear = t => !t.dead && P.x + P.w > t.box.x - 20 && P.x < t.box.x + t.box.w + 20 && P.y + P.h > t.box.y && P.y < t.box.y + t.box.h + 24; // healing zone
 function drawTrees() {
   for (const t of TREES) {
+    if (t.dead) continue;
     const im = TR[t.img]; if (!im.naturalWidth) continue;
     const w = im.width * TREE_S, h = im.height * TREE_S;
     const x = t.cx - TREE_BASE[t.img] * TREE_S - cam.x, y = t.y + 6 - h - cam.y; // +6 tucks the roots under the mossy edge
     if (x > vw || x + w < 0 || y > VIEW_H || y + h < 0) continue;
+    if (P.healing && treeNear(t)) { ctx.fillStyle = 'rgba(140,255,140,0.13)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.55, w * 0.55, h * 0.6, 0, 0, 7); ctx.fill(); } // healing aura
     ctx.drawImage(im, Math.floor(x), Math.floor(y), w, h);
+    if (t.hurt > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.drawImage(im, Math.floor(x), Math.floor(y), w, h); ctx.restore(); }
+    if (t.hp < t.max) { // health bar once damaged
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x + w / 2 - 33, y - 16, 66, 8);
+      ctx.fillStyle = t.hp > t.max * 0.4 ? '#6fd04a' : '#e5533d'; ctx.fillRect(x + w / 2 - 32, y - 15, 64 * t.hp / t.max, 6);
+    }
   }
 }
 
@@ -134,16 +150,16 @@ function drawGrass() {
 }
 
 /* ---------- PLAYER ---------- */
-const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, rel: 0, bf: 0, pivX: 0, pivY: 0, recoil: 0, flash: 0, cool: 0, mx: 0, my: 0, hp: 100, max: 100, hurt: 0, dead: false, deadT: 0 };
+const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, rel: 0, bf: 0, pivX: 0, pivY: 0, recoil: 0, flash: 0, cool: 0, mx: 0, my: 0, hp: 100, max: 100, hurt: 0, dead: false, deadT: 0, healing: false };
 const GRAV = 1800, RUN = 330, ACCEL = 2600, JET = 3000, JET_MAX = -460;
 
 /* ---------- INPUT ---------- */
 const keys = {}, mouse = { x: 0, y: 0, down: false };
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code.startsWith('Key') || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { if (!OVER || e.code === 'KeyR') keys[e.code] = true; if (e.code.startsWith('Key') || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => keys[e.code] = false);
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-cv.addEventListener('mousedown', e => { if (e.button === 0) { mouse.down = true; if (P.dead && P.deadT > 1) respawn(); } });
+cv.addEventListener('mousedown', e => { if (e.button === 0) { if (!OVER) mouse.down = true; if ((P.dead || OVER) && P.deadT > 1) respawn(); } });
 addEventListener('mouseup', () => mouse.down = false);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -159,6 +175,7 @@ const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a
 /* ---------- UPDATE ---------- */
 function update(dt) {
   P.hurt = Math.max(0, P.hurt - dt);
+  if (OVER) { P.deadT += dt; mouse.down = false; for (const k in keys) if (k !== 'KeyR') keys[k] = false; if (keys.KeyR && P.deadT > 1) respawn(); }
   if (P.dead) { P.deadT += dt; if (keys.KeyR && P.deadT > 1) respawn(); updateWorld(dt); return; }
   const dir = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   const wfx = P.x + P.w / 2;
@@ -343,15 +360,21 @@ function drawHUD() {
   if (P.hurt > 0) { ctx.fillStyle = 'rgba(200,30,30,' + (0.3 * P.hurt / 0.15) + ')'; ctx.fillRect(0, 0, vw, VIEW_H); } // red flash when hit
   ctx.fillStyle = 'rgba(10,16,28,.65)'; ctx.fillRect(16, 16, 214, 22);                                                // health bar
   ctx.fillStyle = P.hp > 35 ? '#6fd04a' : '#e5533d'; ctx.fillRect(18, 18, 210 * P.hp / P.max, 18);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('HP  ' + Math.ceil(P.hp), 24, 32);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('HP  ' + Math.ceil(P.hp) + (P.healing && P.hp < P.max ? '   +' : ''), 24, 32);
   ctx.fillStyle = 'rgba(10,16,28,.65)'; ctx.fillRect(16, 44, 174, 12);                                                // jetpack fuel
   ctx.fillStyle = P.fuel > 25 ? '#ffb02e' : '#e5533d'; ctx.fillRect(18, 46, 170 * P.fuel / 100, 8);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, 18, 80);
-  if (P.dead) {
+  ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(26, 98, 8, 0, 7); ctx.fill(); ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 2; ctx.stroke(); // coin icon
+  ctx.fillStyle = '#fff'; ctx.fillText(COINS, 42, 104);
+  const alive = TREES.filter(t => !t.dead).length;
+  ctx.fillStyle = alive ? '#9bdc7a' : '#ff6a55'; ctx.font = 'bold 15px system-ui, sans-serif'; ctx.fillText('Healing trees: ' + alive + '/' + TREES.length, 18, 130);
+  if (P.dead || OVER) {
     ctx.fillStyle = 'rgba(8,10,18,.62)'; ctx.fillRect(0, 0, vw, VIEW_H);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#ff6a55'; ctx.font = 'bold 72px system-ui, sans-serif'; ctx.fillText('YOU DIED', vw / 2, VIEW_H / 2 - 20);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, vw / 2, VIEW_H / 2 + 28);
-    if (P.deadT > 1) { ctx.font = '20px system-ui, sans-serif'; ctx.fillText('Click or press R to restart', vw / 2, VIEW_H / 2 + 68); }
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ff6a55'; ctx.font = 'bold 72px system-ui, sans-serif'; ctx.fillText(P.dead ? 'YOU DIED' : 'ROBOTS WIN', vw / 2, VIEW_H / 2 - 20);
+    if (OVER) { ctx.fillStyle = '#ffb0a0'; ctx.font = '22px system-ui, sans-serif'; ctx.fillText('All the trees were destroyed - nothing is left to heal you', vw / 2, VIEW_H / 2 + 14); }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, vw / 2, VIEW_H / 2 + 54);
+    ctx.fillStyle = '#ffd24a'; ctx.fillText('Coins: ' + COINS, vw / 2, VIEW_H / 2 + 88);
+    if (P.deadT > 1) { ctx.fillStyle = '#fff'; ctx.font = '20px system-ui, sans-serif'; ctx.fillText('Click or press R to restart', vw / 2, VIEW_H / 2 + 126); }
     ctx.textAlign = 'left';
   }
 }
@@ -360,10 +383,39 @@ const WALK_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAA
 const RFIRE_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAwCAYAAABHTnUeAAAAAXNSR0IArs4c6QAABCBJREFUeJztnM1rE0EYh9/UXkuEUHNoC6JYaShUqgdF0oP04MEetLm0t0JhD/4F3vwnBBcEbzkFL70IapFG0EOKH+AWET+rh9oGDQUrVFkPYba7m53tfszuO6G/B0Kzu7PJMzP7Zj52tkQAAAAAAAAAAADoZXl2xl6enbG5PZICf1509B9IcpJumYgL/HnRyb8Q9wQhf+/xWsEwjEgZMU0z9vdkBfx50c0/cQAcOz0hTbPbbjvvh0qlwDRclQL/LvDvEutDFms1J2JlYkTeDISlz7sS4O8F/gnHAKqI2gTqCvx5UeE/mOSksOiNcpwb+POik3+sAEgiZlmW9FilUon9eWmAvxf4J2wBiA76aZtbWz3H/GJj5XJPmqDz8gT+8CdKEQCCsXL50MiuNxo9+6rVatqvVgL8eeH2TxwAngj0RaM/ghdrtfDzGYA//IkS3AeQjbzD5m7FsaFSyfOeKP+pOPjD303sFsA0zYJhGHbo4MSXAbe42OYC/vB3k6gL9Hrtac++FxvvCkRE1Wo1MMKFtA5TdKr97c8rduHkXOgvUZQ0UUH5e0lT/okq5OLEWekNiMmR3hE7kffW978PG8729puWs//B83XH58al87Z7WyUq/e/eukbzC7eJSO6v8uInQvmrLP/Us0ACEcGTI2X71ZdvREQ0dqJMmz+6g5VzvvTrq49ofGqaiIi+7vx0pN1pLpw5Zbfef8ylj+r2b+/tO96CIP/60ijNL7RC/etLo6Ty4peB8k9W/qkz549mWQS7ERU0PjVNf75/CkwjMpV1BaTxf9J6SVt35qh8c4WWrl7xpBH+7jTFYlF5XlD+6co/k8zJ1nu39/ad9zsDgzT893dPmqya3TjE8b//cNVT+EH+nU7HzuLil4Hy9xJW/pll9vrlS/b2rw4NHy9S0N9nby32gg4jjn+UCzzvIED5e5GlUVIIQXO7lmUdulZDlwc14M8Lp3/q5dBC3rIsz8KlSqUSupBJF+DPC7e/kucB3KJxpGVzvnkDf144/dkeiOmHX6cw4M+LKv/UfSh3E0bkXcgk+mhBkepe4lpvNNj6ovA/2v6pMy57zjNogOIe7Pif++SqBPh3Oar+yrpAh8n79w+VSp4XN/Dnhcs/9zHAbrvtvNz0ywPa8OdFtX+qADAMw44bgZz9TT/w50UH/0Qf5o829wBG1nzp8F/AZC7wP+Co+StbDRr05W7poFG+bsCfFw7/RAEgnuoR281mUyouOz8oXV635uEPf4HSFiAMkclms+ns02UtShTgz0tW/rnNAvXLLIMM+POSlX8mAdBPvyxBwJ+XPP0zawFM0yyEDWp0B/685OWfOACiRqmulQB/XnTxV9ICxJXSpRIE8OeF01/ZalCi8AVMQVNXOvRV4c9Lv/sDAAAAAAAAAAB9w39E6ulYZmZVdgAAAABJRU5ErkJggg==');  // 4 frames, 48x48, muzzle flash on frames 1 and 3
 const RS = 2, RFR = 48, RBODY_X = 22, RFEET = 43; // draw scale, frame size, body centre x, feet row inside a frame
 const ROBOTS = [], BULLETS = [], PARTS = [];
-let KILLS = 0;
+let KILLS = 0, COINS = 0, OVER = null; // OVER = 'trees' once every tree is destroyed (robots win)
+const FLOATS = []; // floating '+25' texts
+// ---------- ROBOT SPAWN DOOR (12-frame opening animation, 3x4 cells of 144x96) ----------
+const DOOR_SHEET = loadImg('data:image/png;base64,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');
+const DS = 2;                                   // draw scale (same as the robots)
+const OP = { x0: 53, y0: 42, x1: 90, y1: 91 };  // the doorway inside a cell, in sprite pixels
+const DOOR = { cx: 3880, state: 'closed', f: 0, t: 0, hold: 0 };
+const SPAWNQ = [];                              // robots waiting to step out of the door
+function emerge(r) {
+  r.dead = false; r.waiting = false; r.hp = r.max; r.x = DOOR.cx - r.w / 2; r.y = 1500 - r.h; r.vx = r.vy = 0; r.tgt = null; r.aggro = 0; r.face = -1; r.cool = 0.8 + Math.random();
+  burst(DOOR.cx, 1440, 12, ['#ff8a1f', '#ffe27a', '#fff'], 200);
+}
+function updateDoor(dt) {
+  const d = DOOR;
+  if (d.state === 'closed') { if (SPAWNQ.length) { d.state = 'opening'; d.t = 0; } }
+  else if (d.state === 'opening') { d.t += dt; d.f = Math.min(11, Math.floor(d.t / 0.07)); if (d.f >= 11) { d.state = 'open'; d.hold = 0.35; } }
+  else if (d.state === 'open') {
+    d.hold -= dt;
+    if (d.hold <= 0) { if (SPAWNQ.length) { emerge(SPAWNQ.shift()); d.hold = 0.9; } else { d.state = 'closing'; d.t = 0; } } // one robot steps out at a time
+  } else if (d.state === 'closing') { d.t += dt; d.f = Math.max(0, 11 - Math.floor(d.t / 0.07)); if (d.f <= 0) { d.state = 'closed'; d.f = 0; } }
+}
+function drawDoor() {
+  const x = DOOR.cx - 72 * DS - cam.x, y = 1502 - 96 * DS - cam.y;
+  if (x > vw || x + 144 * DS < 0 || y > VIEW_H || !DOOR_SHEET.naturalWidth) return;
+  const gy = y + OP.y0 * DS, g = ctx.createLinearGradient(0, gy, 0, y + (OP.y1 + 1) * DS); g.addColorStop(0, '#070b18'); g.addColorStop(1, '#1f1433');
+  ctx.fillStyle = g; ctx.fillRect(Math.floor(x + OP.x0 * DS), Math.floor(gy), (OP.x1 - OP.x0 + 1) * DS, (OP.y1 - OP.y0 + 1) * DS); // dark room seen through the doorway
+  const f = DOOR.f;
+  ctx.drawImage(DOOR_SHEET, (f % 3) * 144, Math.floor(f / 3) * 96, 144, 96, Math.floor(x), Math.floor(y), 144 * DS, 96 * DS);
+}
 function spawnRobot(i, x) {
   ROBOTS.push({ i, x, y: 1500 - 76, w: 44, h: 76, vx: 0, vy: 0, hp: 60, max: 60, face: -1, ground: false, hurt: 0,
-    dead: false, respawn: 0, stop: 380 + i * 60, phase: i * 137, shooting: false, cool: 0.5 + Math.random(), shotAt: -1e9, alt: 0 }); // each robot halts at a different distance
+    dead: true, waiting: true, respawn: 0, stop: 380 + i * 60, phase: i * 137, shooting: false, cool: 0.5 + Math.random(), shotAt: -1e9, alt: 0, tgt: null, scan: Math.random() * 0.3, scanR: 340 + i * 30, aggro: 0 }); // scanR = how far it can spot the player
+  SPAWNQ.push(ROBOTS[ROBOTS.length - 1]); // starts inside the door, waiting to step out
 }
 const ROBOT_X = [3720, 3790, 3860, 3930];
 ROBOT_X.forEach((x, i) => spawnRobot(i, x)); // 4 robots at the far right of the map
@@ -378,11 +430,42 @@ function shoot() {
   BULLETS.push({ x: mx0, y: my0, vx: Math.cos(ang) * 1500, vy: Math.sin(ang) * 1500, life: 0.9 });
   P.recoil = 1; P.flash = 0.06;
 }
+function solidAt(x, y) {
+  return PLATFORMS.some(p => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) ||
+         HILLS.some(h => { const d = Math.abs(x - h.cx); return d <= h.k * T && y >= h.apexY + d; });
+}
+function clearLine(x0, y0, x1, y1) { // no terrain in the way?
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 14);
+  for (let i = 1; i < n; i++) if (solidAt(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  return true;
+}
+function nearestTree(r) { // where a robot walks when it has nothing in sight
+  let best = null, bd = 1e9;
+  for (const t of TREES) if (!t.dead) { const d = Math.abs(t.cx - (r.x + r.w / 2)); if (d < bd) { bd = d; best = t; } }
+  return best;
+}
+function pickTarget(r) { // the player if inside the (small) scan range and in sight, otherwise the nearest visible tree
+  const cx = r.x + r.w / 2, my = r.y + r.h - 44;
+  const pc = { kind: 'player', x: P.x + P.w / 2, y: P.y + P.h * 0.45 };
+  if (Math.hypot(pc.x - cx, pc.y - my) <= (r.aggro > 0 ? 900 : r.scanR) && clearLine(cx, my, pc.x, pc.y)) return pc;
+  let best = null, bd = 1e9;
+  for (const t of TREES) if (!t.dead) for (const pt of t.pts) {
+    const d = Math.hypot(pt.x - cx, pt.y - my);
+    if (d <= r.stop + 150 && d < bd && clearLine(cx, my, pt.x, pt.y)) { best = { kind: 'tree', tree: t, x: pt.x, y: pt.y }; bd = d; }
+  }
+  return best;
+}
 function robotShoot(r) {
+  const tg = r.tgt; if (!tg) return;
+  const tx = tg.kind === 'player' ? P.x + P.w / 2 : tg.x, ty = tg.kind === 'player' ? P.y + P.h * 0.45 : tg.y;
   const mx0 = r.x + r.w / 2 + r.face * 28, my0 = r.y + r.h - 44;             // gun muzzle
-  const ang = Math.atan2(P.y + P.h * 0.45 - my0, P.x + P.w / 2 - mx0) + (Math.random() - 0.5) * 0.1;
-  BULLETS.push({ x: mx0, y: my0, vx: Math.cos(ang) * 800, vy: Math.sin(ang) * 800, life: 1.3, enemy: true, dmg: 4 }); // slower, weaker than the player's
+  const ang = Math.atan2(ty - my0, tx - mx0) + (Math.random() - 0.5) * 0.1;
+  BULLETS.push({ x: mx0, y: my0, vx: Math.cos(ang) * 800, vy: Math.sin(ang) * 800, life: 1.3, enemy: true, dmg: 4, tree: tg.kind === 'tree' ? tg.tree : null });
   r.shotAt = performance.now(); r.alt ^= 1;
+}
+function hurtTree(t, d) {
+  t.hp -= d; t.hurt = 0.1;
+  if (t.hp <= 0) { t.dead = true; if (TREES.every(x => x.dead)) { OVER = 'trees'; P.deadT = 0; mouse.down = false; for (const k in keys) keys[k] = false; } const b = t.box; for (let k = 0; k < 4; k++) burst(b.x + Math.random() * b.w, b.y + b.h * (0.2 + Math.random() * 0.7), 14, ['#6a8f2a', '#9bc13a', '#4d6b1f', '#5b3b25'], 260); }
 }
 function hurtPlayer(d) {
   if (P.dead) return;
@@ -391,27 +474,44 @@ function hurtPlayer(d) {
 }
 function respawn() { // restart the run
   Object.assign(P, { x: 200, y: 1400, vx: 0, vy: 0, hp: P.max, fuel: 100, dead: false, deadT: 0, hurt: 0, cool: 0 });
-  BULLETS.length = 0; PARTS.length = 0; KILLS = 0; ROBOTS.length = 0;
+  BULLETS.length = 0; PARTS.length = 0; FLOATS.length = 0; KILLS = 0; ROBOTS.length = 0; // coins are kept
+  for (const t of TREES) { t.hp = t.max; t.dead = false; t.hurt = 0; }
+  OVER = null;
+  SPAWNQ.length = 0; DOOR.state = 'closed'; DOOR.f = 0; DOOR.t = 0;
   ROBOT_X.forEach((x, i) => spawnRobot(i, x));
 }
 function damage(r, d, dir) {
-  r.hp -= d; r.hurt = 0.1; r.vx += dir * 40;
-  if (r.hp <= 0) { r.dead = true; r.respawn = 5; KILLS++; burst(r.x + r.w / 2, r.y + r.h / 2, 24, ['#777', '#555', '#ffb02e', '#ddd'], 280); }
+  r.hp -= d; r.hurt = 0.1; r.vx += dir * 40; r.aggro = 3; // getting shot makes it notice you for a few seconds
+  if (r.hp <= 0) { r.dead = true; r.respawn = 5; KILLS++; COINS += 25; FLOATS.push({ x: r.x + r.w / 2, y: r.y, t: 0 }); burst(r.x + r.w / 2, r.y + r.h / 2, 24, ['#777', '#555', '#ffb02e', '#ddd'], 280); }
 }
 function updateWorld(dt) {
-  const px = P.x + P.w / 2;
+  const px = P.x + P.w / 2, halted = P.dead || !!OVER;
+  if (!halted) updateDoor(dt);
+  P.healing = false;
+  if (!P.dead) for (const t of TREES) if (treeNear(t)) { P.healing = true; break; }
+  if (P.healing && P.hp < P.max) { // standing by a living tree heals you
+    P.hp = Math.min(P.max, P.hp + 8 * dt);
+    if (Math.random() < dt * 10) PARTS.push({ x: P.x + Math.random() * P.w, y: P.y + P.h * 0.6, vx: (Math.random() - 0.5) * 30, vy: -60, g: -10, life: 0.8, c: Math.random() < 0.5 ? '#6fd04a' : '#c6ffa8' });
+  }
+  for (const t of TREES) t.hurt = Math.max(0, t.hurt - dt);
+  for (let i = FLOATS.length - 1; i >= 0; i--) { FLOATS[i].t += dt; if (FLOATS[i].t > 1.1) FLOATS.splice(i, 1); }
   for (const r of ROBOTS) {
-    if (r.dead) { // respawn at the right edge a few seconds later
-      r.respawn -= dt;
-      if (r.respawn <= 0) { r.dead = false; r.hp = r.max; r.x = 3700 + Math.floor(Math.random() * 4) * 70; r.y = 1500 - r.h; r.vx = r.vy = 0; }
+    if (r.dead) { // a few seconds after dying, the robot queues up at the door again
+      if (!r.waiting) { r.respawn -= dt; if (r.respawn <= 0) { r.waiting = true; SPAWNQ.push(r); } }
       continue;
     }
-    const dx = px - (r.x + r.w / 2);
+    r.aggro = Math.max(0, r.aggro - dt);
+    if (halted || (r.tgt && r.tgt.kind === 'tree' && r.tgt.tree.dead)) r.tgt = null;
+    r.scan -= dt;
+    if (r.scan <= 0) { r.tgt = halted ? null : pickTarget(r); r.scan = 0.25 + Math.random() * 0.1; } // look for the player or a tree
+    const dest = nearestTree(r);                                                  // nothing in sight: head for the nearest tree
+    const tx = r.tgt ? (r.tgt.kind === 'tree' ? r.tgt.x : px) : (dest ? dest.cx : px);
+    const dx = tx - (r.x + r.w / 2);
     r.face = dx < 0 ? -1 : 1;
-    r.shooting = !P.dead && Math.abs(dx) < r.stop && r.ground;                   // close enough: stand and fire
+    r.shooting = !halted && !!r.tgt && r.ground;                                  // target in range and in sight: stand and fire
     const rcx = r.x + r.w / 2;
     const wet = r.y + r.h > 1508 && SWAMPS.some(sw => rcx >= sw.x && rcx <= sw.x + sw.w);
-    const target = (r.shooting || P.dead) ? 0 : r.face * 150 * (wet ? 0.55 : 1);
+    const target = (r.shooting || halted) ? 0 : r.face * 150 * (wet ? 0.55 : 1);
     r.vx += Math.max(-1800 * dt, Math.min(1800 * dt, target - r.vx));
     r.vy = Math.min(1100, r.vy + GRAV * dt);
     if (wet) r.vy *= Math.max(0, 1 - 5 * dt);
@@ -440,11 +540,14 @@ function updateWorld(dt) {
       if (bl.enemy && !P.dead && bl.x >= P.x && bl.x <= P.x + P.w && bl.y >= P.y && bl.y <= P.y + P.h) {
         hurtPlayer(bl.dmg); burst(bl.x, bl.y, 5, ['#e5533d', '#ffb02e', '#fff'], 150); gone = true; break;
       }
+      if (bl.tree && !bl.tree.dead && bl.x >= bl.tree.box.x && bl.x <= bl.tree.box.x + bl.tree.box.w && bl.y >= bl.tree.box.y && bl.y <= bl.tree.box.y + bl.tree.box.h) {
+        hurtTree(bl.tree, bl.dmg); burst(bl.x, bl.y, 4, ['#6a8f2a', '#9bc13a', '#5b3b25'], 120); gone = true; break; // only bullets aimed at the tree hurt it
+      }
     }
     if (gone) BULLETS.splice(i, 1);
   }
   for (let i = PARTS.length - 1; i >= 0; i--) {
-    const q = PARTS[i]; q.life -= dt; q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    const q = PARTS[i]; q.life -= dt; q.vy += (q.g === undefined ? 900 : q.g) * dt; q.x += q.vx * dt; q.y += q.vy * dt;
     if (q.life <= 0) PARTS.splice(i, 1);
   }
 }
@@ -467,9 +570,15 @@ function drawRobots() {
     }
     if (r.hp < r.max) { // health bar once damaged
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 25, y - r.h - 16, 50, 7);
-      ctx.fillStyle = r.hp > r.max * 0.4 ? '#6fd04a' : '#e5533d'; ctx.fillRect(x - 24, y - r.h - 15, 48 * r.hp / r.max, 5);
+      ctx.fillStyle = '#e5382f'; ctx.fillRect(x - 24, y - r.h - 15, 48 * r.hp / r.max, 5); // enemies: always red
     }
   }
+}
+function drawPlayerBar() { // the player's health bar, always shown above the head
+  if (P.dead) return;
+  const x = P.x + P.w / 2 - cam.x, y = P.y - cam.y;
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 25, y - 16, 50, 7);
+  ctx.fillStyle = P.hp > P.max * 0.35 ? '#6fd04a' : '#e5a93a'; ctx.fillRect(x - 24, y - 15, 48 * P.hp / P.max, 5);
 }
 function drawFx() {
   for (const b of BULLETS) {
@@ -479,6 +588,9 @@ function drawFx() {
     ctx.strokeStyle = b.enemy ? '#ffd3c4' : '#fff3b0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - ux * 16, y - uy * 16); ctx.lineTo(x, y); ctx.stroke();
   }
   for (const q of PARTS) { ctx.fillStyle = q.c; ctx.fillRect(Math.floor(q.x - cam.x), Math.floor(q.y - cam.y), 4, 4); }
+  ctx.textAlign = 'center'; ctx.font = 'bold 22px system-ui, sans-serif';
+  for (const f of FLOATS) { ctx.globalAlpha = Math.max(0, 1 - f.t / 1.1); ctx.fillStyle = '#ffd24a'; ctx.fillText('+25', f.x - cam.x, f.y - cam.y - f.t * 50); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
 }
 function draw() {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -490,8 +602,9 @@ function draw() {
   for (const p of PLATFORMS) drawPlatform(p);
   for (const p of LEDGES) drawLedge(p);
   drawGrass();
+  drawDoor();
   drawRobots();
-  drawPlayer(); drawFx(); drawWaterFront(); drawHUD();
+  drawPlayer(); drawPlayerBar(); drawFx(); drawWaterFront(); drawHUD();
 }
 
 let last = performance.now();
