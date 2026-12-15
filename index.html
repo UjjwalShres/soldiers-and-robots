@@ -134,7 +134,7 @@ function drawGrass() {
 }
 
 /* ---------- PLAYER ---------- */
-const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, tilt: 0, cool: 0, mx: 0, my: 0 };
+const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, rel: 0, bf: 0, pivX: 0, pivY: 0, recoil: 0, flash: 0, cool: 0, mx: 0, my: 0, hp: 100, max: 100, hurt: 0, dead: false, deadT: 0 };
 const GRAV = 1800, RUN = 330, ACCEL = 2600, JET = 3000, JET_MAX = -460;
 
 /* ---------- INPUT ---------- */
@@ -143,7 +143,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code.startsWith('K
 addEventListener('keyup', e => keys[e.code] = false);
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-cv.addEventListener('mousedown', e => { if (e.button === 0) mouse.down = true; });
+cv.addEventListener('mousedown', e => { if (e.button === 0) { mouse.down = true; if (P.dead && P.deadT > 1) respawn(); } });
 addEventListener('mouseup', () => mouse.down = false);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -158,6 +158,8 @@ const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a
 
 /* ---------- UPDATE ---------- */
 function update(dt) {
+  P.hurt = Math.max(0, P.hurt - dt);
+  if (P.dead) { P.deadT += dt; if (keys.KeyR && P.deadT > 1) respawn(); updateWorld(dt); return; }
   const dir = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   const wfx = P.x + P.w / 2;
   const inWater = P.y + P.h > 1508 && SWAMPS.some(sw => wfx >= sw.x && wfx <= sw.x + sw.w);
@@ -203,7 +205,11 @@ function update(dt) {
   P.aim = Math.atan2(my - ay, mx - ax);
   P.face = mx >= ax ? 1 : -1;
   P.mx = mx; P.my = my;
-  P.tilt = Math.max(-0.6, Math.min(0.6, Math.atan2(my - ay, Math.abs(mx - ax)))); // gun tilts toward the cursor
+  P.bf = bodyFrame();                                                  // which body frame is showing
+  P.pivX = ax + P.face * (6.5 - BODY_X) * PS;                          // shoulder = rotation point of the rifle
+  P.pivY = P.y + P.h + (HEADTOP[P.bf] + 6.5 - FR) * PS;
+  P.rel = Math.max(-1.75, Math.min(1.75, Math.atan2(my - P.pivY, (mx - P.pivX) * P.face))); // aim angle in the facing direction
+  P.recoil = Math.max(0, P.recoil - dt * 9); P.flash = Math.max(0, P.flash - dt);
   P.cool -= dt;
   if (mouse.down && P.cool <= 0) { shoot(); P.cool = 0.11; } // about 9 shots per second
   updateWorld(dt);
@@ -299,34 +305,55 @@ function drawHill(hl) {
     }
   }
 }
-// ---------- PLAYER SPRITES: two 96x24 sheets, 4 frames of 24x24, facing right ----------
+// ---------- PLAYER SPRITES: body frames (rifle removed) + a separate rifle/hands sprite that rotates at the shoulder ----------
 const loadImg = src => { const i = new Image(); i.src = src; return i; };
-const RUN_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAYCAYAAAAF6fiUAAAAAXNSR0IArs4c6QAAAxRJREFUaIHtl01IVFEYhh/DNmKBOgwyQkSKU40/IJVtHExaRIH7EdsYCrXIjZDkZjYuBlzrLoh+ZlFtXIirkjEIF7Uwp0gU2hg5jLooRGtxW0znzv2b6517zrUZ6N3dc+/5znPe7zs/t4YjlLhxTTM+pxff1BzVp5JU6fy1bi8F/MDVLmOzpnISQRpUDfyuCQAYutlXLpNnHYdBlc5/ZAKeLyyXT1aGgjQIKp/fNQHJqQmS0zMkpyb0tmjfLaV7aJAGVQO/YwLiPZ0awOj4JC3hkNQAbgrKoGriP2FtEPBCW7k8b5czjI5PKq8e1fGg+vhLbkF1rV3sb65ye3CAM+dj1EY+EQct8+GjsgqFokGPXy6gIrZQtfDbVgDA5YYwsd3vALzK5vm6+p7EpXO+gY0S8HWthZtD0aCztur1q2rid0xAtrHZ9Dw3v8zcfOnDZiQxXNbAQRoE5fOXK5X8ti2oJRyCH98YS04wBqRm00SiF/X3bdFu6SrNNjbrEwB0c+plA1vGYC8HwN3BwlXxyfxr23cjiWHtUfppWVuHSn49AdY/OnG6P7iXIDk9Y+t4PX6FOw9TvvdTrwaBd5PEHJL3hwBIzRa6vPuyA0BbtFtJAYG6BOsvjAnYOxUxfZTb/AxAuPUCiy+eSR1iukl/r26p2bSnfm6TsBaPMb7K4gmC3fbCesiAmgQEaZIx9lYuDzjz1/Pb100lSHbHj+I9nVpQCQjCIKtK8atIgGp+1487Yu1aqKnB1LaUWZEyyG2FqUqAUH+8VwPI7+zpbWvZ9Yrid7yGQsF8MMNDcVJ+JQD3N1c52N7gYHuD0/Un+XX4k93DQ5nQJhk5ZU03SjW/45+wMB/M8LLmCxmrRMQMNTXYkq1CYsWuZddrOmLtWkesXZNNiBO/X5VcAWCvHNntxyhhhsrtQUiYopI3KJlWQKnKt6o/3qv5nZxxDDGObBU59XfiE6tAZiwniSLyU0C1UDTFS4ClzIqUYSr3Y6F/UemqtuOKGPy4JyOzCvrjvZqVN4hV5QmkEmN5kWrDZOK5HsL/Fbz+APg5Drv8KXxkAAAAAElFTkSuQmCC');
-const FIRE_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAYCAYAAAAF6fiUAAAAAXNSR0IArs4c6QAAAv1JREFUaIHtmE9Ik2Ecxz8ThRpbQxGTCR1StDAXRH+8OFI6iIGnOrxmBEqHOuRFSCbBLh4ETx3qJkTpDtbFUEZUxjwV5EFbYTCQwIixGkaMQOjtMN/X1+3du717n9c22xfew973eT/P7/39e55nUNE/lSPfAKm3W9b+DoWX8r5jRnbzS13VRg8V5/R0+rS3ZVFOspuvnUNRqSWQYQAABvq6zNpkSnbyyyGB8gZgdnHZvGUmZDe/1BPIMADB8VGCE1MEx0fVe21dl4WVsN18KP8EQurtlteXF9SrnPjrywuyWf6QNFiwDVb48sZzGXLsgvxnOvaAblzp49HTRSIra0Kyc7/4TQ316r3DtU0Fvz8demJoh1X+WMcXWgMRB+i0IAXubPaRiq1yvb+HYyfaqfZ+xA+yVSftB1/rGKW9BSemssZe8p/nZeSdqZ2LCP50CLa2tmSPx+Oo0pvkXG0D7T++AfAsmmBj9T3S2eOF2phXdvKdzbs7EsU5kVcv6On0sRlPkHR71Ws4MOkwuyMSxfd4PPoVABCta1QdBPBwPr3QuMxYaqBi+UPSoJyvPQAk3V4Abo6M4Wz2EY99UvnhuRlH79VrltYakfycu6BoXSMk4wDc6k9vtR7Pv9YdW6hjtPpa84emhnqCdwYAmHwQAqCl7bQl56Riq3uyFLLtD8/NFN3mRPOzBiqHC6W8FMfkU6EByDw5aufS9tFi+jNkrzF7M3Tb8kIvmq9WQKZjlP353dtSzgVmODBZ9Mck3V71A6SRe0D6A5TsssIuJ2W1oM14AkhHeOT+LAC/UykADh1tUcsrFF4qakKV7/aqzj7iqtnhn7TUHjKlx2dlTRReCF8NgFLqmXt0gJ+/tncmKNZUY/3PfMODWJXLCUDie1J99iH62XKGVvi70j0HRFbWHNrFRITRpcI/1d5q+e8OkXzdAABc9F+QAd5E3tqyGFb4aeUMwEGT6CoTxTcMgF3ZU+Hv6kBWgNIeMiWqCkTyCw5AqZZwLpVD9sMBrYBy0l/dN/n6RzOWqQAAAABJRU5ErkJggg=='); // frames 0-1 standing / gun low, frames 2-3 firing (3 has the muzzle flash)
-const FR = 24, PS = 3, BODY_X = 10; // frame size, draw scale, x of the body centre inside a frame
+const BODY_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAAYCAYAAAAxkDmIAAACzklEQVR4nO2YP2gTURzHv1cqSAhC/lBDBREDUbiYQZS6JNROopC9gqNDJ5cOQpcsbu6dRdRFl0CLUw2XDmYwQ5ITDBZcBC2xBSnFP8M5xHd5ubxc0nu/99KQ+2zJtb/f9/f33YuBCbN657bDf3719p0xKS1BOO3650f9gcoAmO2VWzn+a0eFD8as6fctsI4A7t/NU5kaINQ/xgSrDAAAXm5Xldqfdf0jC6wygNLGOkpPnqK0se5+dyV/j/QMm3X9vmI+VbccFQEUrl9zz5ULC0llCQr1A3N+D6m7EehPDgB83e9gt2rh4aPH5P5C/UNWNB8EC+DZ621Y9SZZAJF0Dsd7DTworuDiVRPzix9RABwKH6H+HgMTzIxH0t03t14Alwa6Nyg3YwswD74BAN7YHXxpfMDqjcsUpkP9HoQrWmUAAGDHU32fN8tVbJbpXoZC/T2EK9qOp1wHAFzx0UAu9KNDvx1PAYf7AIC1Yvcq87y8Q2abSv/Qlyy+S9eKeTcIKux4yl1DDO9nWfsMFfpVQ6V/5D04ZJDjvQYi6ZzbkKd5wwkL7A3gxc57AP8nrN6Udsrsq2KaCiCCUr/vPVgFlFeVSTBt+sda0T+P/gIAzp6ncWrVmwbqTWTNjJNMxHAuegYA8Ov7ZxoHimH6lwtLDgD8+X0EADiYqCoxwm5k9625aAQA0Plx6D5r2W2SDs6aGfdOl0zE+p5VrJqUD69+oBcDlX5WXKCrl8VDYZ9Sv3CC2RpiQbTstsEXRBbeFi+YT5oM/BplNpOJWF+jUsGakeUoa2Yc2SKL9Adl6BnMDMtOkx/eRFD6YslWsX105IYKrdekYZPrZbmw5ARNnnfTtOy2ITsFov8X6aPedAyZ48W3wFQdepLzqWLVpApCNaU8k5hUquNKywSrSPpJ0VUkNsVBYxatfxl7Y9+DdRZJdoqnmYpVMyibUfsPHSF6+Qchbuamj7z/eQAAAABJRU5ErkJggg=='); // 5 frames of 24x24: idle, run 1-4
+const GUN_IMG = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAgUlEQVR4nGNgGAWjYNCBpMiY/8h8FmyK7Ix0/zMwMDBIi4nAxTgFpcmykBGb4cgGN1SXQOjWHgzNLnZmDHsOnWJYvmM/hjk4LWBgYGCI9HD8j2z4ob27GBgYGBgWb9rHwKWsB1e3Y/VSnAZTBDxCo/97hEb/J6xyFIyCUTAKRggAAOOvHCG0vNuIAAAAAElFTkSuQmCC');    // 24x24: rifle + hands, pivot at pixel (6, 8)
+const FR = 24, PS = 3, BODY_X = 8;      // frame size, draw scale, x of the torso centre
+const HEADTOP = [1, 0, 1, 0, 1];        // first opaque row of each body frame (sets shoulder height as the body bobs)
+function bodyFrame() {
+  if (!P.ground) return 2;                                                   // airborne / jetpack: legs tucked
+  if (Math.abs(P.vx) > 40) return 1 + Math.floor(performance.now() / (1000 / (6 + Math.abs(P.vx) / 45))) % 4; // run cycle, faster at speed
+  return 0;                                                                  // idle
+}
 function drawPlayer() {
-  const now = performance.now(), jet = keys.KeyW && P.fuel > 0;
-  let sheet, f;
-  if (mouse.down) { sheet = FIRE_SHEET; f = 2 + (Math.floor(now / 70) & 1); }                 // shooting
-  else if (!P.ground) { sheet = RUN_SHEET; f = 1; }                                            // airborne / jetpack
-  else if (Math.abs(P.vx) > 40) { sheet = RUN_SHEET; f = Math.floor(now / (1000 / (6 + Math.abs(P.vx) / 45))) % 4; } // run, faster at speed
-  else { sheet = FIRE_SHEET; f = 0; }                                                          // idle
+  if (P.dead) return;
+  const jet = keys.KeyW && P.fuel > 0, f = P.bf;
   ctx.save();
   ctx.translate(Math.round(P.x + P.w / 2 - cam.x), Math.round(P.y + P.h - cam.y)); // origin = feet centre
   ctx.scale(P.face, 1);
   if (jet) { // jet flame out of the backpack, behind the sprite
     const l = 22 + Math.random() * 14;
-    ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.moveTo(-22, -26); ctx.lineTo(-14, -26); ctx.lineTo(-18, -26 + l); ctx.fill();
-    ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.moveTo(-20, -26); ctx.lineTo(-16, -26); ctx.lineTo(-18, -26 + l * 0.55); ctx.fill();
+    ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.moveTo(-16, -30); ctx.lineTo(-8, -30); ctx.lineTo(-12, -30 + l); ctx.fill();
+    ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.moveTo(-14, -30); ctx.lineTo(-10, -30); ctx.lineTo(-12, -30 + l * 0.55); ctx.fill();
   }
-  ctx.translate(0, -36); ctx.rotate(P.tilt); ctx.translate(0, 36); // tilt the soldier around the hips
-  if (sheet.naturalWidth) ctx.drawImage(sheet, f * FR, 0, FR, FR, -BODY_X * PS, -FR * PS, FR * PS, FR * PS);
+  if (BODY_SHEET.naturalWidth) ctx.drawImage(BODY_SHEET, f * FR, 0, FR, FR, -BODY_X * PS, -FR * PS, FR * PS, FR * PS);
+  if (GUN_IMG.naturalWidth) { // only the rifle and hands rotate, around the shoulder
+    ctx.translate((6.5 - BODY_X) * PS, (HEADTOP[f] + 6.5 - FR) * PS);
+    ctx.rotate(P.rel); ctx.translate(-P.recoil * 4, 0);
+    ctx.drawImage(GUN_IMG, -6.5 * PS, -8.5 * PS, FR * PS, FR * PS);
+    if (P.flash > 0) { // muzzle flash
+      const px = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect((x - 6.5) * PS, (y - 8.5) * PS, PS, PS); };
+      px(21, 7, '#da863e'); px(22, 7, '#ffe0b3'); px(22, 6, '#ffe0b3'); px(22, 8, '#f1f1f1'); px(23, 7, '#da863e');
+    }
+  }
   ctx.restore();
 }
 function drawHUD() {
-  ctx.fillStyle = 'rgba(10,16,28,.65)'; ctx.fillRect(16, 16, 170, 16);
-  ctx.fillStyle = P.fuel > 25 ? '#ffb02e' : '#e5533d'; ctx.fillRect(18, 18, 166 * P.fuel / 100, 12);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, 18, 56);
+  if (P.hurt > 0) { ctx.fillStyle = 'rgba(200,30,30,' + (0.3 * P.hurt / 0.15) + ')'; ctx.fillRect(0, 0, vw, VIEW_H); } // red flash when hit
+  ctx.fillStyle = 'rgba(10,16,28,.65)'; ctx.fillRect(16, 16, 214, 22);                                                // health bar
+  ctx.fillStyle = P.hp > 35 ? '#6fd04a' : '#e5533d'; ctx.fillRect(18, 18, 210 * P.hp / P.max, 18);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('HP  ' + Math.ceil(P.hp), 24, 32);
+  ctx.fillStyle = 'rgba(10,16,28,.65)'; ctx.fillRect(16, 44, 174, 12);                                                // jetpack fuel
+  ctx.fillStyle = P.fuel > 25 ? '#ffb02e' : '#e5533d'; ctx.fillRect(18, 46, 170 * P.fuel / 100, 8);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, 18, 80);
+  if (P.dead) {
+    ctx.fillStyle = 'rgba(8,10,18,.62)'; ctx.fillRect(0, 0, vw, VIEW_H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ff6a55'; ctx.font = 'bold 72px system-ui, sans-serif'; ctx.fillText('YOU DIED', vw / 2, VIEW_H / 2 - 20);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, vw / 2, VIEW_H / 2 + 28);
+    if (P.deadT > 1) { ctx.font = '20px system-ui, sans-serif'; ctx.fillText('Click or press R to restart', vw / 2, VIEW_H / 2 + 68); }
+    ctx.textAlign = 'left';
+  }
 }
 // ---------- ROBOTS, BULLETS, SPARKS ----------
 const WALK_SHEET = loadImg('data:image/png;base64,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');   // 6 frames, 48x48, facing right
@@ -336,18 +363,36 @@ const ROBOTS = [], BULLETS = [], PARTS = [];
 let KILLS = 0;
 function spawnRobot(i, x) {
   ROBOTS.push({ i, x, y: 1500 - 76, w: 44, h: 76, vx: 0, vy: 0, hp: 60, max: 60, face: -1, ground: false, hurt: 0,
-    dead: false, respawn: 0, stop: 380 + i * 60, phase: i * 137, shooting: false }); // each robot halts at a different distance
+    dead: false, respawn: 0, stop: 380 + i * 60, phase: i * 137, shooting: false, cool: 0.5 + Math.random(), shotAt: -1e9, alt: 0 }); // each robot halts at a different distance
 }
-[3720, 3790, 3860, 3930].forEach((x, i) => spawnRobot(i, x)); // 4 robots at the far right of the map
+const ROBOT_X = [3720, 3790, 3860, 3930];
+ROBOT_X.forEach((x, i) => spawnRobot(i, x)); // 4 robots at the far right of the map
 
 function burst(x, y, n, colors, spd) {
   for (let i = 0; i < n; i++) PARTS.push({ x, y, vx: (Math.random() - 0.5) * spd * 2, vy: -Math.random() * spd, life: 0.3 + Math.random() * 0.35, c: colors[Math.floor(Math.random() * colors.length)] });
 }
 function shoot() {
-  const c = Math.cos(P.tilt), sn = Math.sin(P.tilt);               // gun muzzle: (36, -13.5) from the hip pivot, rotated by the tilt
-  const mx0 = P.x + P.w / 2 + P.face * (36 * c + 13.5 * sn), my0 = P.y + P.h - 36 + (36 * sn - 13.5 * c);
+  const c = Math.cos(P.rel), sn = Math.sin(P.rel);                  // muzzle sits (43.5, -3) from the shoulder, rotated by the aim angle
+  const mx0 = P.pivX + P.face * (43.5 * c + 3 * sn), my0 = P.pivY + (43.5 * sn - 3 * c);
   const ang = Math.atan2(P.my - my0, P.mx - mx0) + (Math.random() - 0.5) * 0.04;
   BULLETS.push({ x: mx0, y: my0, vx: Math.cos(ang) * 1500, vy: Math.sin(ang) * 1500, life: 0.9 });
+  P.recoil = 1; P.flash = 0.06;
+}
+function robotShoot(r) {
+  const mx0 = r.x + r.w / 2 + r.face * 28, my0 = r.y + r.h - 44;             // gun muzzle
+  const ang = Math.atan2(P.y + P.h * 0.45 - my0, P.x + P.w / 2 - mx0) + (Math.random() - 0.5) * 0.1;
+  BULLETS.push({ x: mx0, y: my0, vx: Math.cos(ang) * 800, vy: Math.sin(ang) * 800, life: 1.3, enemy: true, dmg: 4 }); // slower, weaker than the player's
+  r.shotAt = performance.now(); r.alt ^= 1;
+}
+function hurtPlayer(d) {
+  if (P.dead) return;
+  P.hp -= d; P.hurt = 0.15;
+  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 0; mouse.down = false; burst(P.x + P.w / 2, P.y + P.h / 2, 32, ['#e5533d', '#8a2a22', '#3d5a3a', '#e6c29a'], 300); }
+}
+function respawn() { // restart the run
+  Object.assign(P, { x: 200, y: 1400, vx: 0, vy: 0, hp: P.max, fuel: 100, dead: false, deadT: 0, hurt: 0, cool: 0 });
+  BULLETS.length = 0; PARTS.length = 0; KILLS = 0; ROBOTS.length = 0;
+  ROBOT_X.forEach((x, i) => spawnRobot(i, x));
 }
 function damage(r, d, dir) {
   r.hp -= d; r.hurt = 0.1; r.vx += dir * 40;
@@ -363,14 +408,15 @@ function updateWorld(dt) {
     }
     const dx = px - (r.x + r.w / 2);
     r.face = dx < 0 ? -1 : 1;
-    r.shooting = Math.abs(dx) < r.stop && r.ground;                   // close enough: stand and fire
+    r.shooting = !P.dead && Math.abs(dx) < r.stop && r.ground;                   // close enough: stand and fire
     const rcx = r.x + r.w / 2;
     const wet = r.y + r.h > 1508 && SWAMPS.some(sw => rcx >= sw.x && rcx <= sw.x + sw.w);
-    const target = r.shooting ? 0 : r.face * 150 * (wet ? 0.55 : 1);
+    const target = (r.shooting || P.dead) ? 0 : r.face * 150 * (wet ? 0.55 : 1);
     r.vx += Math.max(-1800 * dt, Math.min(1800 * dt, target - r.vx));
     r.vy = Math.min(1100, r.vy + GRAV * dt);
     if (wet) r.vy *= Math.max(0, 1 - 5 * dt);
     r.hurt = Math.max(0, r.hurt - dt);
+    if (r.shooting) { r.cool -= dt; if (r.cool <= 0) { robotShoot(r); r.cool = 0.8 + Math.random() * 0.9; } }
     r.x += r.vx * dt; let blocked = false;
     for (const p of PLATFORMS) if (hit(r, p)) { r.x = r.vx > 0 ? p.x - r.w : p.x + p.w; r.vx = 0; blocked = true; }
     if (blocked && r.ground) r.vy = wet ? -1150 : -720;               // hop over raised floor sections; a bigger kick to beat the water drag
@@ -388,8 +434,11 @@ function updateWorld(dt) {
       if (bl.x < 0 || bl.x > WORLD.w || bl.y < 0 || bl.y > WORLD.h + 200) { gone = true; break; }
       if (PLATFORMS.some(p => bl.x >= p.x && bl.x <= p.x + p.w && bl.y >= p.y && bl.y <= p.y + p.h) ||
           HILLS.some(h => { const d = Math.abs(bl.x - h.cx); return d <= h.k * T && bl.y >= h.apexY + d; })) { burst(bl.x, bl.y, 4, ['#ffe27a', '#fff'], 120); gone = true; break; }
-      for (const r of ROBOTS) if (!r.dead && bl.x >= r.x && bl.x <= r.x + r.w && bl.y >= r.y && bl.y <= r.y + r.h) {
+      if (!bl.enemy) for (const r of ROBOTS) if (!r.dead && bl.x >= r.x && bl.x <= r.x + r.w && bl.y >= r.y && bl.y <= r.y + r.h) {
         damage(r, 12, Math.sign(bl.vx)); burst(bl.x, bl.y, 5, ['#ffb02e', '#ffe27a', '#aaa'], 160); gone = true; break;
+      }
+      if (bl.enemy && !P.dead && bl.x >= P.x && bl.x <= P.x + P.w && bl.y >= P.y && bl.y <= P.y + P.h) {
+        hurtPlayer(bl.dmg); burst(bl.x, bl.y, 5, ['#e5533d', '#ffb02e', '#fff'], 150); gone = true; break;
       }
     }
     if (gone) BULLETS.splice(i, 1);
@@ -406,7 +455,7 @@ function drawRobots() {
     const x = r.x + r.w / 2 - cam.x, y = r.y + r.h - cam.y;
     if (x < -120 || x > vw + 120 || y < -80 || y > VIEW_H + 160) continue;
     let sheet = WALK_SHEET, f;
-    if (r.shooting) { sheet = RFIRE_SHEET; f = Math.floor((now + r.phase) / 120) % 4; }
+    if (r.shooting) { sheet = RFIRE_SHEET; f = now - r.shotAt < 90 ? (r.alt ? 3 : 1) : (Math.floor((now + r.phase) / 260) % 2 ? 2 : 0); } // flash frame on each shot
     else if (!r.ground) f = 2;
     else f = Math.floor((now + r.phase) / 110) % 6;
     if (sheet.naturalWidth) {
@@ -426,8 +475,8 @@ function drawFx() {
   for (const b of BULLETS) {
     const sp = Math.hypot(b.vx, b.vy), ux = b.vx / sp, uy = b.vy / sp, x = b.x - cam.x, y = b.y - cam.y;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,190,70,.55)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - ux * 26, y - uy * 26); ctx.lineTo(x, y); ctx.stroke();
-    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - ux * 16, y - uy * 16); ctx.lineTo(x, y); ctx.stroke();
+    ctx.strokeStyle = b.enemy ? 'rgba(255,80,60,.6)' : 'rgba(255,190,70,.55)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - ux * 26, y - uy * 26); ctx.lineTo(x, y); ctx.stroke();
+    ctx.strokeStyle = b.enemy ? '#ffd3c4' : '#fff3b0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - ux * 16, y - uy * 16); ctx.lineTo(x, y); ctx.stroke();
   }
   for (const q of PARTS) { ctx.fillStyle = q.c; ctx.fillRect(Math.floor(q.x - cam.x), Math.floor(q.y - cam.y), 4, 4); }
 }
