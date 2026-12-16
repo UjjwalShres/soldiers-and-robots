@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mini Militia Clone – Prototype</title>
+<title>Willow Siege – Prototype</title>
 <meta name="claude:search" content="A 2D side-scrolling browser game prototype with a pixel-art forest parallax background, inspired by Mini Militia. Move a soldier with WASD (jetpack on W) across a platform map with a parallax sky, while the camera follows and the arm aims at the mouse cursor.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -14,7 +14,7 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="help">A / D move &nbsp; W jetpack &nbsp; S drop through ledges / fall faster &nbsp; W climbs out of ponds &nbsp; Mouse aim &nbsp; Left click shoot</div>
+<div id="help">A / D move &nbsp; W jetpack &nbsp; S drop through ledges / fall faster &nbsp; W climbs out of ponds &nbsp; Mouse aim &nbsp; Left click shoot &nbsp; E open chests</div>
 <script>
 /* ---------- SPRITE SLOTS: set to an image URL or data URI to replace placeholders ---------- */
 const SPRITE_SRC = { background: null };
@@ -150,7 +150,7 @@ function drawGrass() {
 }
 
 /* ---------- PLAYER ---------- */
-const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, rel: 0, bf: 0, pivX: 0, pivY: 0, recoil: 0, flash: 0, cool: 0, mx: 0, my: 0, hp: 100, max: 100, hurt: 0, dead: false, deadT: 0, healing: false };
+const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, rel: 0, bf: 0, pivX: 0, pivY: 0, recoil: 0, flash: 0, cool: 0, mx: 0, my: 0, hp: 100, max: 100, ammo: 40, eHeld: false, hurt: 0, dead: false, deadT: 0, healing: false };
 const GRAV = 1800, RUN = 330, ACCEL = 2600, JET = 3000, JET_MAX = -460;
 
 /* ---------- INPUT ---------- */
@@ -228,7 +228,10 @@ function update(dt) {
   P.rel = Math.max(-1.75, Math.min(1.75, Math.atan2(my - P.pivY, (mx - P.pivX) * P.face))); // aim angle in the facing direction
   P.recoil = Math.max(0, P.recoil - dt * 9); P.flash = Math.max(0, P.flash - dt);
   P.cool -= dt;
-  if (mouse.down && P.cool <= 0) { shoot(); P.cool = 0.11; } // about 9 shots per second
+  if (mouse.down && P.cool <= 0) { // about 9 shots per second, but every shot costs ammo
+    if (P.ammo > 0) { P.ammo--; shoot(); P.cool = 0.11; }
+    else { P.cool = 0.4; FLOATS.push({ x: P.x + P.w / 2, y: P.y - 24, t: 0, text: 'No ammo!', color: '#ff6a55' }); }
+  }
   updateWorld(dt);
 }
 
@@ -364,10 +367,14 @@ function drawHUD() {
   ctx.fillStyle = 'rgba(10,16,28,.65)'; ctx.fillRect(16, 44, 174, 12);                                                // jetpack fuel
   ctx.fillStyle = P.fuel > 25 ? '#ffb02e' : '#e5533d'; ctx.fillRect(18, 46, 170 * P.fuel / 100, 8);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, 18, 80);
-  ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(26, 98, 8, 0, 7); ctx.fill(); ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 2; ctx.stroke(); // coin icon
+  if (COIN_SHEET.naturalWidth) ctx.drawImage(COIN_SHEET, (Math.floor(performance.now() / 120) % 4) * 10, 0, 10, 10, 16, 88, 20, 20); // spinning coin icon
   ctx.fillStyle = '#fff'; ctx.fillText(COINS, 42, 104);
   const alive = TREES.filter(t => !t.dead).length;
   ctx.fillStyle = alive ? '#9bdc7a' : '#ff6a55'; ctx.font = 'bold 15px system-ui, sans-serif'; ctx.fillText('Healing trees: ' + alive + '/' + TREES.length, 18, 130);
+  const low = P.ammo === 0 ? 0.6 + 0.4 * Math.sin(performance.now() / 120) : 1; // ammo counter blinks red when empty
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = P.ammo ? '#ffd24a' : '#e5382f'; ctx.fillRect(20 + i * 6, 144, 4, 14); ctx.fillStyle = P.ammo ? '#b8860b' : '#8a1f18'; ctx.fillRect(20 + i * 6, 156, 4, 3); }
+  ctx.globalAlpha = low; ctx.fillStyle = P.ammo ? '#fff' : '#ff6a55'; ctx.font = 'bold 17px system-ui, sans-serif'; ctx.fillText('Ammo: ' + P.ammo, 44, 158); ctx.globalAlpha = 1;
+  if (P.ammo === 0 && !P.dead && !OVER) { ctx.textAlign = 'center'; ctx.fillStyle = '#ff6a55'; ctx.font = 'bold 22px system-ui, sans-serif'; ctx.fillText('OUT OF AMMO - find a chest on the platforms (E to open)', vw / 2, VIEW_H - 40); ctx.textAlign = 'left'; }
   if (P.dead || OVER) {
     ctx.fillStyle = 'rgba(8,10,18,.62)'; ctx.fillRect(0, 0, vw, VIEW_H);
     ctx.textAlign = 'center'; ctx.fillStyle = '#ff6a55'; ctx.font = 'bold 72px system-ui, sans-serif'; ctx.fillText(P.dead ? 'YOU DIED' : 'ROBOTS WIN', vw / 2, VIEW_H / 2 - 20);
@@ -473,11 +480,11 @@ function hurtPlayer(d) {
   if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 0; mouse.down = false; burst(P.x + P.w / 2, P.y + P.h / 2, 32, ['#e5533d', '#8a2a22', '#3d5a3a', '#e6c29a'], 300); }
 }
 function respawn() { // restart the run
-  Object.assign(P, { x: 200, y: 1400, vx: 0, vy: 0, hp: P.max, fuel: 100, dead: false, deadT: 0, hurt: 0, cool: 0 });
+  Object.assign(P, { x: 200, y: 1400, vx: 0, vy: 0, hp: P.max, fuel: 100, dead: false, deadT: 0, hurt: 0, cool: 0, ammo: 40 });
   BULLETS.length = 0; PARTS.length = 0; FLOATS.length = 0; KILLS = 0; ROBOTS.length = 0; // coins are kept
   for (const t of TREES) { t.hp = t.max; t.dead = false; t.hurt = 0; }
   OVER = null;
-  SPAWNQ.length = 0; DOOR.state = 'closed'; DOOR.f = 0; DOOR.t = 0;
+  SPAWNQ.length = 0; DOOR.state = 'closed'; DOOR.f = 0; DOOR.t = 0; genChests();
   ROBOT_X.forEach((x, i) => spawnRobot(i, x));
 }
 function damage(r, d, dir) {
@@ -486,7 +493,7 @@ function damage(r, d, dir) {
 }
 function updateWorld(dt) {
   const px = P.x + P.w / 2, halted = P.dead || !!OVER;
-  if (!halted) updateDoor(dt);
+  if (!halted) { updateDoor(dt); updateChests(dt); }
   P.healing = false;
   if (!P.dead) for (const t of TREES) if (treeNear(t)) { P.healing = true; break; }
   if (P.healing && P.hp < P.max) { // standing by a living tree heals you
@@ -589,9 +596,83 @@ function drawFx() {
   }
   for (const q of PARTS) { ctx.fillStyle = q.c; ctx.fillRect(Math.floor(q.x - cam.x), Math.floor(q.y - cam.y), 4, 4); }
   ctx.textAlign = 'center'; ctx.font = 'bold 22px system-ui, sans-serif';
-  for (const f of FLOATS) { ctx.globalAlpha = Math.max(0, 1 - f.t / 1.1); ctx.fillStyle = '#ffd24a'; ctx.fillText('+25', f.x - cam.x, f.y - cam.y - f.t * 50); }
+  for (const f of FLOATS) { ctx.globalAlpha = Math.max(0, 1 - f.t / 1.1); ctx.fillStyle = f.color || '#ffd24a'; ctx.fillText(f.text || '+25', f.x - cam.x, f.y - cam.y - f.t * 50); }
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
 }
+// ---------- CHESTS: random loot on the platforms above the floor (ammo or coins) ----------
+const CHEST_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAMAAADt/IAXAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoV2luZG93cykiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6MTdDQTA5NTI1RjhCMTFFQTg3M0ZGNjVEOUU5NUM5MDUiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6MTdDQTA5NTM1RjhCMTFFQTg3M0ZGNjVEOUU5NUM5MDUiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDoxN0NBMDk1MDVGOEIxMUVBODczRkY2NUQ5RTk1QzkwNSIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDoxN0NBMDk1MTVGOEIxMUVBODczRkY2NUQ5RTk1QzkwNSIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PsBCE7QAAAAeUExUReGhccrm9VZYez0lO4ApVKesur9wTZtMUSUTGgAAAJVwSKMAAAAKdFJOU////////////wCyzCzPAAABzklEQVR42uyUi27DIAxFKRi4/f8fHn4lvNKq0qpJUyxtSnPd62NjGp5/HOEGuAFugBvgBvg3AGjxhwBAzhHvs74EIOVLKTqEq1lw1qqEXxgvitSXf9BZ7L6BhqgKPgNgS2b37mZzrx9lCvxcJWYCEFHRDJw9Be8Qb/or1l3OYo4+ob0gallk9Yk2BOD3lFISq2NlGEBs5Xg2JMd8m78U4RjdjYDtJVc+zASAvE8a5diYBoDH4xH1jZGM/Z0DlqeVANkJzL1azgCQFSx5FPUIT4RWP7QgMpJhxJCvcf3U9Te6HwRpIKAhZcpJRbsIPIAo5aW+Da/zByPICegXrdlxD9W9724BkNVsKWSjOgGad5DQ+sv5gfeOOnb5NG0YNgTTXZG+VOb7UHWMCiBLXoTEzg/TPewWiBFoc8tt7hplTlGA8Zh6gOw7Ng/Pbz6cXmKjo6Q+MKc4gJ9A1T4Daoyx8pLJg6/PcRNUP2PV614/qw8G/ZgUQJuP5wTqsIX+O+QHteqH9JlOuiUbgDYL/lsA1GanjwVmvex10i1xgOxNXgF4nUv9EiBfAUhG6AxeA5jRXs8an+i26BuApvLWrB2+0PsCn+kBlzFfs+/oPwIMABEJepTUoGoGAAAAAElFTkSuQmCC'); // 4 frames of 32x32: closed -> open
+const COIN_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAKCAMAAADxROxiAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyZpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMDE0IDc5LjE1Njc5NywgMjAxNC8wOC8yMC0wOTo1MzowMiAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENDIDIwMTQgKFdpbmRvd3MpIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOkY1QjVGODU2MzVGODExRUFBMzlFRTFCRDc0MjM4NzkwIiB4bXBNTTpEb2N1bWVudElEPSJ4bXAuZGlkOkY1QjVGODU3MzVGODExRUFBMzlFRTFCRDc0MjM4NzkwIj4gPHhtcE1NOkRlcml2ZWRGcm9tIHN0UmVmOmluc3RhbmNlSUQ9InhtcC5paWQ6RjVCNUY4NTQzNUY4MTFFQUEzOUVFMUJENzQyMzg3OTAiIHN0UmVmOmRvY3VtZW50SUQ9InhtcC5kaWQ6RjVCNUY4NTUzNUY4MTFFQUEzOUVFMUJENzQyMzg3OTAiLz4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+IDw/eHBhY2tldCBlbmQ9InIiPz7Ko3ntAAAAElBMVEXRhR7oRET/1WklExr///8AAAA3EDLQAAAABnRSTlP//////wCzv6S/AAAAYElEQVR42oyQWxKAIAwDY4v3v7KBVlIGx4GvJVmeuA8Hlpm7b1TEGXprV6CbveRRYwlbEqNcQ4oaQnpAEr0hsmTWwy6qnkTPDkWTODavR9fbKspL4LOuP6FX//2exiPAANzdBd3ONSZ5AAAAAElFTkSuQmCC');   // 4 frames of 10x10: spinning coin
+const CS = 2;                       // chest / coin draw scale (ammo has no carrying limit)
+const CHESTS = [], COINFX = [];
+let chestTimer = 0;
+function chestSpots() { // tops of every platform and ledge above the floor (not the floor, raised floor, walls or pond beds)
+  const spots = [];
+  for (const p of PLATFORMS) if (!p.nodraw && !p.bed && !p.floor && p.h < 1600 && p.w >= 80 && p.y < 1450) spots.push({ x0: p.x + 34, x1: p.x + p.w - 34, y: p.y });
+  for (const p of LEDGES) if (p.w >= 80) spots.push({ x0: p.x + 34, x1: p.x + p.w - 34, y: p.y });
+  return spots.filter(sp => sp.x1 > sp.x0);
+}
+function addChest(type) {
+  const spots = chestSpots();
+  for (let k = 0; k < 60; k++) {
+    const sp = spots[Math.floor(Math.random() * spots.length)], x = sp.x0 + Math.random() * (sp.x1 - sp.x0);
+    if (CHESTS.some(c => Math.abs(c.x - x) < 120 && Math.abs(c.y - sp.y) < 160) || solidAt(x, sp.y - 6) ||
+        PLATFORMS.some(q => hit({ x: x - 22, y: sp.y - 76, w: 44, h: 72 }, q))) continue; // keep chests apart, never inside terrain, and leave room for the player to stand next to it
+    CHESTS.push({ x, y: sp.y, type, state: 'closed', t: 0, f: 0 }); return true;
+  }
+  return false;
+}
+function genChests() { // 6 chests: mostly ammo, some coins, always at least 2 with ammo
+  CHESTS.length = 0; COINFX.length = 0; chestTimer = 0;
+  const types = Array.from({ length: 6 }, () => Math.random() < 0.8 ? 'ammo' : 'coins'); // 80% of chests hold ammo
+  while (types.filter(t => t === 'ammo').length < 2) types[types.indexOf('coins')] = 'ammo';
+  types.forEach(addChest);
+}
+const chestNear = c => c.state === 'closed' && Math.abs(P.x + P.w / 2 - c.x) < 60 && Math.abs(P.y + P.h - c.y) < 50;
+function giveLoot(c) {
+  if (c.type === 'ammo') {
+    const n = 40 + Math.floor(Math.random() * 11); P.ammo += n; // 40-50 rounds per ammo chest, no cap
+    FLOATS.push({ x: c.x, y: c.y - 50, t: 0, text: '+' + n + ' ammo', color: '#ffe27a' });
+    burst(c.x, c.y - 30, 14, ['#ffe27a', '#ffb02e', '#fff'], 220);
+  } else {
+    const n = 20 + 5 * Math.floor(Math.random() * 5); COINS += n;
+    FLOATS.push({ x: c.x, y: c.y - 50, t: 0, text: '+' + n + ' coins', color: '#ffd24a' });
+    for (let i = 0; i < 9; i++) COINFX.push({ x: c.x + (Math.random() - 0.5) * 20, y: c.y - 30, vx: (Math.random() - 0.5) * 220, vy: -260 - Math.random() * 180, life: 1 });
+  }
+}
+function updateChests(dt) {
+  if (keys.KeyE && !P.eHeld) { const c = CHESTS.find(chestNear); if (c) { c.state = 'opening'; c.t = 0; } } // press E next to a chest
+  P.eHeld = !!keys.KeyE;
+  for (const c of CHESTS) {
+    if (c.state === 'opening') { c.t += dt; c.f = Math.min(3, Math.floor(c.t / 0.12)); if (c.f >= 3) { c.state = 'open'; c.t = 0; giveLoot(c); } }
+    else if (c.state === 'open') { c.t += dt; if (c.t > 8) c.gone = true; }
+  }
+  for (let i = CHESTS.length - 1; i >= 0; i--) if (CHESTS[i].gone) CHESTS.splice(i, 1);
+  for (let i = COINFX.length - 1; i >= 0; i--) { const q = COINFX[i]; q.life -= dt; q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.life <= 0) COINFX.splice(i, 1); }
+  chestTimer += dt; // new loot turns up now and then, so there is always something to look for
+  if (chestTimer > 22) { chestTimer = 0; if (CHESTS.filter(c => c.state === 'closed').length < 5) addChest(Math.random() < 0.8 ? 'ammo' : 'coins'); }
+}
+function drawChests() {
+  const now = performance.now();
+  for (const c of CHESTS) {
+    const x = c.x - cam.x, y = c.y - cam.y;
+    if (x < -90 || x > vw + 90 || y < -90 || y > VIEW_H + 90 || !CHEST_SHEET.naturalWidth) continue;
+    ctx.globalAlpha = c.state === 'open' && c.t > 6 ? Math.max(0, 1 - (c.t - 6) / 2) : 1; // empty chests fade away
+    ctx.drawImage(CHEST_SHEET, c.f * 32, 0, 32, 32, Math.floor(x - 16 * CS), Math.floor(y + 2 - 32 * CS), 32 * CS, 32 * CS);
+    ctx.globalAlpha = 1;
+    if (chestNear(c)) { // "E - Open" prompt
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 160);
+      ctx.fillStyle = 'rgba(10,16,28,.8)'; ctx.fillRect(x - 36, y - 74, 72, 24);
+      ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('E  Open', x, y - 57); ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (COIN_SHEET.naturalWidth) for (const q of COINFX) { // coins popping out of a chest
+    ctx.globalAlpha = Math.min(1, q.life * 2);
+    ctx.drawImage(COIN_SHEET, (Math.floor(now / 90) % 4) * 10, 0, 10, 10, Math.floor(q.x - cam.x - 10), Math.floor(q.y - cam.y - 10), 20, 20);
+  }
+  ctx.globalAlpha = 1;
+}
+genChests();
 function draw() {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -602,6 +683,7 @@ function draw() {
   for (const p of PLATFORMS) drawPlatform(p);
   for (const p of LEDGES) drawLedge(p);
   drawGrass();
+  drawChests();
   drawDoor();
   drawRobots();
   drawPlayer(); drawPlayerBar(); drawFx(); drawWaterFront(); drawHUD();
