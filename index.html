@@ -101,9 +101,17 @@ for (const t of TREES) {
   t.pts = [{ x: t.cx, y: t.y - h * 0.2 }, { x: t.box.x + w / 2, y: t.y - h * 0.5 }, { x: t.box.x + w / 2, y: t.y - h * 0.7 }]; // spots robots aim at
 }
 const treeNear = t => !t.dead && P.x + P.w > t.box.x - 20 && P.x < t.box.x + t.box.w + 20 && P.y + P.h > t.box.y && P.y < t.box.y + t.box.h + 24; // healing zone
+const DEAD_TREE = new Image(); DEAD_TREE.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGUAAABnCAMAAAAuanz2AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoV2luZG93cykiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6RjNCOUEzNEI1RjlBMTFFQUE3MEFGQzRGRDk2RDU4NDAiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6RjNCOUEzNEM1RjlBMTFFQUE3MEFGQzRGRDk2RDU4NDAiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpGM0I5QTM0OTVGOUExMUVBQTcwQUZDNEZEOTZENTg0MCIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDpGM0I5QTM0QTVGOUExMUVBQTcwQUZDNEZEOTZENTg0MCIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PmvtSWsAAAAPUExURT0lOyUTGlI7QIlaRf///3a6IK8AAAAFdFJOU/////8A+7YOUwAAA0pJREFUeNq8moty6yAMRFnh///mxjzFw0bCqJlp700z4WTRIiS17jryAF5fdmcg9A8U+HfITcF3Ja9SABygwL9AfojfZ/hOAT3v142gnzPc6A9oIU9SMiNG/4kC2X6NUu6Vw1blgDkMYvJTbEv5GTvKQLK4u9CbPT0HZPaaSCHKW5VWcRMjhlcglDK+OcnoT+VMzOo0VylcSw4GZme/W/IWR9Ko+BKXhKDJLrhZshv34UWKj2HGz2zx/495bCJGkoCjlPLtloWXbPlgs1UGRlw7UO4APTrGXXMxEOQUEBUI8GbKJ8o7JhoLFDFEWGf+2bJLMffr0VISp7j5p1+JCYYNUkR2dHPzLigh7pR9fIkpWxgvlNJS2BskFC+VwqqLFrM6/sj22qE0GEiyi5IS31esLxMjgzT1WDJO4izN7Pco5ZgBazFQbFhXW9aDhigMFhRmndW2f6FcQMG8rwJF8CfVONKmvWNUwZ/V/MiIpGma1lUbNu0sAGL301j3aM/kU//SY3IB0X2Mj5Swjm85lQX2g+sLpZit53SPr5QZh/GyMz5TOKfYrkKOUWp8KH15Kif2ICX5iW2dDaX1W6kjNT4W9vsNZkOKcKrAT08KkAGFl8SZIs+V8gkJWP6sNjhNudjRMaQwTD2d5ymsJwoU58QQHaXJa0aUi2cb1YYpoo98t5Wv8xSktojlNOcMKCz9m1HujrWlkAWl1GnMZDZOrkc/QJyRkxMmqKrnBcspl2qeDJZjKgVrS+um1vA8+GF1QDFVUKeyXAaqpgpaiq7y01LIt12UukcWDkP5jbnbi0kpulppb8eyzQ5WfdMaI9yWFjdyV8kY5bF/pGxt2B4lHhVbiroT0+Zkamt+S0rNZIaUesGQzXnJg9fuGrPV4sgkw7T1uB2FV8pOjvlAIRtKG/xIOX+LDd2YWMweJRWzTmrmTYqyH9voxXytMKRb5jaDn28yGwobXXgLSp5gtY2yBaVGno2Bz05ImvVtKH1V6VUYp4Tw03+a0kNMKCOEyIQyaFANfZxOCjX/iBtytyOlDC9JKEZFoW4gX4tMfKZMpHBKGvtJ/lZhQwr7tVaoM9JvZ+woNyaCXv9SRdp+D71+eco5exTtY1ziT4ABAH4EkHtHTJNZAAAAAElFTkSuQmCC'; // 101x103 bare tree, trunk base centred at x=58
+const DEAD_SCALE = [2, 3, 3];                      // draw scale per tree size (small, medium, big) so it matches the willow it replaces
 function drawTrees() {
   for (const t of TREES) {
-    if (t.dead) continue;
+    if (t.dead) { // destroyed: a bare tree stays behind as a static prop
+      if (DEAD_TREE.naturalWidth) {
+        const k = DEAD_SCALE[t.img], dx = t.cx - 58 * k - cam.x, dy = t.y + 4 - 103 * k - cam.y;
+        if (dx < vw && dx + 101 * k > 0 && dy < VIEW_H && dy + 103 * k > 0) ctx.drawImage(DEAD_TREE, Math.floor(dx), Math.floor(dy), 101 * k, 103 * k);
+      }
+      continue;
+    }
     const im = TR[t.img]; if (!im.naturalWidth) continue;
     const w = im.width * TREE_S, h = im.height * TREE_S;
     const x = t.cx - TREE_BASE[t.img] * TREE_S - cam.x, y = t.y + 6 - h - cam.y; // +6 tucks the roots under the mossy edge
@@ -159,7 +167,7 @@ function drawGrass() {
 }
 
 /* ---------- PLAYER ---------- */
-const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, rel: 0, bf: 0, pivX: 0, pivY: 0, recoil: 0, flash: 0, cool: 0, mx: 0, my: 0, hp: 100, max: 100, ammo: 40, eHeld: false, hurt: 0, dead: false, deadT: 0, healing: false };
+const P = { x: 200, y: 1400, w: 36, h: 72, vx: 0, vy: 0, fuel: 100, ground: false, face: 1, aim: 0, rel: 0, bf: 0, pivX: 0, pivY: 0, recoil: 0, flash: 0, cool: 0, mx: 0, my: 0, hp: 100, max: 100, ammo: 40, eHeld: false, invuln: 0, hurt: 0, dead: false, deadT: 0, healing: false };
 const GRAV = 1800, RUN = 330, ACCEL = 2600, JET = 3000, JET_MAX = -460;
 
 /* ---------- INPUT ---------- */
@@ -168,7 +176,7 @@ addEventListener('keydown', e => { if (!OVER || e.code === 'KeyR') keys[e.code] 
 addEventListener('keyup', e => keys[e.code] = false);
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-cv.addEventListener('mousedown', e => { if (e.button === 0) { if (!OVER) mouse.down = true; if ((P.dead || OVER) && P.deadT > 1) respawn(); } });
+cv.addEventListener('mousedown', e => { if (e.button === 0) { if (!OVER) mouse.down = true; if (OVER && P.deadT > 1) respawn(); } });
 addEventListener('mouseup', () => mouse.down = false);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -183,9 +191,9 @@ const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a
 
 /* ---------- UPDATE ---------- */
 function update(dt) {
-  P.hurt = Math.max(0, P.hurt - dt);
+  P.hurt = Math.max(0, P.hurt - dt); P.invuln = Math.max(0, P.invuln - dt);
   if (OVER) { P.deadT += dt; mouse.down = false; for (const k in keys) if (k !== 'KeyR') keys[k] = false; if (keys.KeyR && P.deadT > 1) respawn(); }
-  if (P.dead) { P.deadT += dt; if (keys.KeyR && P.deadT > 1) respawn(); updateWorld(dt); return; }
+  if (P.dead) { if (!OVER) { P.deadT += dt; if (P.deadT >= RESPAWN_TIME) revive(); } updateWorld(dt); return; } // the game goes on while you wait
   const dir = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   const wfx = P.x + P.w / 2;
   const inWater = P.y + P.h > 1508 && SWAMPS.some(sw => wfx >= sw.x && wfx <= sw.x + sw.w);
@@ -375,6 +383,7 @@ function drawPlayer() {
   if (P.dead) return;
   const jet = keys.KeyW && P.fuel > 0, f = P.bf;
   ctx.save();
+  if (P.invuln > 0 && Math.floor(performance.now() / 90) % 2) ctx.globalAlpha = 0.4; // blinks while protected after respawning
   ctx.translate(Math.round(P.x + P.w / 2 - cam.x), Math.round(P.y + P.h - cam.y)); // origin = feet centre
   ctx.scale(P.face, 1);
   if (jet) { // jet flame out of the backpack, behind the sprite
@@ -419,13 +428,21 @@ function drawHUD() {
     ctx.fillStyle = urgent && blink ? '#ff6a55' : '#fff'; ctx.fillText(txt, vw / 2, 80);
     ctx.textAlign = 'left';
   }
-  if (P.dead || OVER) {
+  if (OVER) { // the whole match is decided
     ctx.fillStyle = 'rgba(8,10,18,.62)'; ctx.fillRect(0, 0, vw, VIEW_H);
-    ctx.textAlign = 'center'; ctx.fillStyle = OVER === 'nature' ? '#8be36a' : '#ff6a55'; ctx.font = 'bold 72px system-ui, sans-serif'; ctx.fillText(P.dead ? 'YOU DIED' : OVER === 'nature' ? 'NATURE WON' : 'ROBOTS WIN', vw / 2, VIEW_H / 2 - 20);
-    if (OVER) { ctx.fillStyle = OVER === 'nature' ? '#c9f5b5' : '#ffb0a0'; ctx.font = '22px system-ui, sans-serif'; ctx.fillText(OVER === 'nature' ? 'You defended the trees for the full 10 minutes - ' + alive + ' of ' + TREES.length + ' still standing' : 'All the trees were destroyed - nothing is left to heal you', vw / 2, VIEW_H / 2 + 14); }
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, vw / 2, VIEW_H / 2 + 54);
+    ctx.textAlign = 'center'; ctx.fillStyle = OVER === 'nature' ? '#8be36a' : '#ff6a55'; ctx.font = 'bold 72px system-ui, sans-serif'; ctx.fillText(OVER === 'nature' ? 'NATURE WON' : 'ROBOTS WIN', vw / 2, VIEW_H / 2 - 20);
+    ctx.fillStyle = OVER === 'nature' ? '#c9f5b5' : '#ffb0a0'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText(OVER === 'nature' ? 'You defended the trees for the full 10 minutes - ' + alive + ' of ' + TREES.length + ' still standing' : 'All the trees were destroyed - nothing is left to heal you', vw / 2, VIEW_H / 2 + 14);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillText('Robots destroyed: ' + KILLS, vw / 2, VIEW_H / 2 + 54);
     ctx.fillStyle = '#ffd24a'; ctx.fillText('Coins: ' + COINS, vw / 2, VIEW_H / 2 + 88);
     if (P.deadT > 1) { ctx.fillStyle = '#fff'; ctx.font = '20px system-ui, sans-serif'; ctx.fillText('Click or press R to restart', vw / 2, VIEW_H / 2 + 126); }
+    ctx.textAlign = 'left';
+  } else if (P.dead) { // dead: the match goes on, you return automatically
+    const left = Math.max(0, Math.ceil(RESPAWN_TIME - P.deadT)), cy = VIEW_H * 0.4;
+    ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,16,28,.9)';
+    ctx.font = 'bold 60px system-ui, sans-serif'; ctx.fillStyle = '#ff6a55'; ctx.strokeText('YOU DIED', vw / 2, cy); ctx.fillText('YOU DIED', vw / 2, cy);
+    ctx.font = 'bold 28px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeText('Respawning in ' + left + 's', vw / 2, cy + 44); ctx.fillText('Respawning in ' + left + 's', vw / 2, cy + 44);
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(vw / 2 - 130, cy + 62, 260, 10); ctx.fillStyle = '#8be36a'; ctx.fillRect(vw / 2 - 128, cy + 64, 256 * Math.min(1, P.deadT / RESPAWN_TIME), 6);
     ctx.textAlign = 'left';
   }
 }
@@ -434,7 +451,8 @@ const WALK_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAA
 const RFIRE_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAwCAYAAABHTnUeAAAAAXNSR0IArs4c6QAABCBJREFUeJztnM1rE0EYh9/UXkuEUHNoC6JYaShUqgdF0oP04MEetLm0t0JhD/4F3vwnBBcEbzkFL70IapFG0EOKH+AWET+rh9oGDQUrVFkPYba7m53tfszuO6G/B0Kzu7PJMzP7Zj52tkQAAAAAAAAAAADoZXl2xl6enbG5PZICf1509B9IcpJumYgL/HnRyb8Q9wQhf+/xWsEwjEgZMU0z9vdkBfx50c0/cQAcOz0hTbPbbjvvh0qlwDRclQL/LvDvEutDFms1J2JlYkTeDISlz7sS4O8F/gnHAKqI2gTqCvx5UeE/mOSksOiNcpwb+POik3+sAEgiZlmW9FilUon9eWmAvxf4J2wBiA76aZtbWz3H/GJj5XJPmqDz8gT+8CdKEQCCsXL50MiuNxo9+6rVatqvVgL8eeH2TxwAngj0RaM/ghdrtfDzGYA//IkS3AeQjbzD5m7FsaFSyfOeKP+pOPjD303sFsA0zYJhGHbo4MSXAbe42OYC/vB3k6gL9Hrtac++FxvvCkRE1Wo1MMKFtA5TdKr97c8rduHkXOgvUZQ0UUH5e0lT/okq5OLEWekNiMmR3hE7kffW978PG8729puWs//B83XH58al87Z7WyUq/e/eukbzC7eJSO6v8uInQvmrLP/Us0ACEcGTI2X71ZdvREQ0dqJMmz+6g5VzvvTrq49ofGqaiIi+7vx0pN1pLpw5Zbfef8ylj+r2b+/tO96CIP/60ijNL7RC/etLo6Ty4peB8k9W/qkz549mWQS7ERU0PjVNf75/CkwjMpV1BaTxf9J6SVt35qh8c4WWrl7xpBH+7jTFYlF5XlD+6co/k8zJ1nu39/ad9zsDgzT893dPmqya3TjE8b//cNVT+EH+nU7HzuLil4Hy9xJW/pll9vrlS/b2rw4NHy9S0N9nby32gg4jjn+UCzzvIED5e5GlUVIIQXO7lmUdulZDlwc14M8Lp3/q5dBC3rIsz8KlSqUSupBJF+DPC7e/kucB3KJxpGVzvnkDf144/dkeiOmHX6cw4M+LKv/UfSh3E0bkXcgk+mhBkepe4lpvNNj6ovA/2v6pMy57zjNogOIe7Pif++SqBPh3Oar+yrpAh8n79w+VSp4XN/Dnhcs/9zHAbrvtvNz0ywPa8OdFtX+qADAMw44bgZz9TT/w50UH/0Qf5o829wBG1nzp8F/AZC7wP+Co+StbDRr05W7poFG+bsCfFw7/RAEgnuoR281mUyouOz8oXV635uEPf4HSFiAMkclms+ns02UtShTgz0tW/rnNAvXLLIMM+POSlX8mAdBPvyxBwJ+XPP0zawFM0yyEDWp0B/685OWfOACiRqmulQB/XnTxV9ICxJXSpRIE8OeF01/ZalCi8AVMQVNXOvRV4c9Lv/sDAAAAAAAAAAB9w39E6ulYZmZVdgAAAABJRU5ErkJggg==');  // 4 frames, 48x48, muzzle flash on frames 1 and 3
 const RS = 2, RFR = 48, RBODY_X = 22, RFEET = 43; // draw scale, frame size, body centre x, feet row inside a frame
 const ROBOTS = [], BULLETS = [], PARTS = [];
-let KILLS = 0, COINS = 0, OVER = null, TIMER = 600; // OVER = 'trees' (robots win) or 'nature' (the trees survived the 10 minutes)
+let KILLS = 0, COINS = 0, OVER = null, TIMER = 600, TOMB = null;
+const RESPAWN_TIME = 10; // seconds a dead player waits before coming back // OVER = 'trees' (robots win) or 'nature' (the trees survived the 10 minutes)
 const FLOATS = []; // floating '+25' texts
 // ---------- ROBOT SPAWN DOOR (12-frame opening animation, 3x4 cells of 144x96) ----------
 const DOOR_SHEET = loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbAAAAGACAYAAADMNDeHAAAAAXNSR0IArs4c6QAAIABJREFUeJzt3U1rHNnZxvHbw1hEeDdIRMwifmEEwcxiYgwK9mK2QrshiTbxB4hm6SwCgqwSDFlEW+UDTDayw+yEtwOxJg1C8WIQgRn0koVpaOHJRjhIQ/Qs+im9tLqlU3Wq6lz36f8PhNqyuvvuOlfrrqquOmUGAIBDN9p4kpuTUydtPA8uOn530Mr4No38pEF+EKON/Lzf9BPcnJw6OdpYbvppcM7bF8/NzGxmxU68/xEiP+0jP4jRZn4affAiPMULQrtev/rB5ju7btekyU9a5Acx2shP41tgg16/+qHtpxwrnzxufUhbRX6aRX4Qo+38tPpsRUdGc17a3Wz/CJGf5pEfxGg7P609UxGexYWltp5y7Kytr9p8Z9e6j2dTl1I78tM88oMYKfKTZFVrZ7uT4mmzd/vWjO0fdu2DX/4q6/3+5KcZ5AcxUuTnvVaeBQCAmtHAAAAu0cAAAC7RwAAALrk7XnZzb6v2x3x450Gl+ynVgjBKY6ZUC8IojZlSLam4amCbe1tW57Qwb188///Da7dKD5xSLQijNGZKtSCM0pgp1ZKSmwZWDNiTP35va+urtT3uwzsP7OWclRo4pVoQRmnMlGpBGKUxU6olNTcNrLC2vmp/fvaFdf7+KvqxdrY7/c3wH991XwvCKI2ZUi0IozRmSrWk4q6BLS4s2W+Xn9T2eP01je/d14IwSmOmVAvCKI2ZUi2puGtgSmsdSrUgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bqa01qFUC8IojZlSLQijNGZKtaTiroEprXUo1YIwSmOmVAvCKI2ZUi2puGtgSmsdSrUgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bra2vmqLC0u1XNOn13sTvQakUgvCKI2ZUi0IozRmSrWk4q6BmVmtZ5/HUqoFYZTGTKkWhFEaM6VaUnDTwB7eeWATj57Z0cZyrVf7LC41XmbqFKVaEEZpzJRqQRilMVOqJTU3DczsbOCaeFzPtSCM0pgp1YIwSmOmVEtKrhqYmdYCVqoFYZTGTKkWhFEaM6VaUuGClgAAl2hgAACXaGAAAJdoYAAAl2hgAACXaGAAAJdaP4y+89WXtn/YbftpkQnygxjkJy+tN7Dp6Q8v/Lvz8ymb+8eBffvFT2z2yb9P/x0i5r5lH7Ou56rj9Q4+RmEc3phN5Gfwe4zQ3CjkZ/C+45yfKuNy3fuxitDcxOYn5vWOyl6K/Nxo8sFvTk6dFNOdFNOU3L41MxZvlJQGl/nxu4NGx7kp5CcN8oMYbean9S2wuU8/s+nA2ZM397Y427yEXu9N9m9O8tMc8nMR+SknRX7cTSV1nc29rdQlXIk3hDbygxjkp11ZNbDNvS072lhOXcZIb188t5kV1upUkR/EID/ty6aBFeGp8/ICTeg+nc0uRDkgP4hBftLIooENhqf48FDJy7m79snj909vz3fyCZF35AcxyE86WTSw84rwLC4s1fq4na++jLr/fGfXXtpZiKCpifz89W9/uGFm9tHUxydVH4P8+FB3forsFKpmKNf85PVqzE7DsxN4pFGIe/fnzOzyOSRlzXd2rft4to6S0JC681NkpxCTIfKjr878DGanUDVDOeaHqaQAAC7RwAAALmW3C9GrqueP5PBBLOKRH8Twmh8amIDNvS27fWum8n1ThwhpkR/E8JwfiQZ2Vfcf9n+5vuH2D7vBQSrzu7kjP33kpxry0+cxP8kbWJXun7rrN6XMclAIjwLyc4b8lEd+znjMT/IGVgjp6Cpdv0mhk2HmvhzKIj995Kca8tPnLT8yDSxkgagstKbsH3ZtcsLXJrwK8kN+YpAfn/mRaWA4895/j678///9aKKlSuAR+UEMT/nhPDBVf/pN/2vwNhCC/CCGk/ywBabqd38ZfhsIQX4Qw0l+2AJTdX7tp/guuhYEQeQHMZzkhy0wVcVaz+B3IAT5QQwn+WELDADgEltggpSO8oE/5AcxPOVHpoGpnkh47/6cdb76MvpaYCFu35pxdyKhCsX83Ls/d+Filk1niPxUp5af89kpNJ0hj/mRaWCKJxK22bwKKsHwRi0/bTevAvmpRik/KZpXwVt+kjewh3celJ7Kv415yFI0r2IN77q1oOJ3vIWtCYr5SdW8yE95avlJ2bw85id5AzMbHYhcJ80cpQiE0tqgB+Snj/xUQ376POZHooGN++UMqqwFnr/vuCM/5CcG+fGbn+QNjMsZ9OX2etpCfvpyez1tIT99Xl+PzHlgIUe/hB4hg/FDfhCD/PiUfAus4Gm/axO8bsKrID/kJwb58ZkfmQY2zqrsxjh/39QhQlrkBzE854cGJsTjYazQQX4Qw2N+aGBCimD8c/qnZmb2s96/Rt5WCA+0kB/E8JgfmYM4cNn5kKgEBn6QH8TwkB+2wAR9/Z/+esX+cde+Pvrg0m3gKuQHMTzlhwYmpNiv/Pnh9unPPj++fFtpHzR0kB/E8JgfmQamNht0Ch6nclFBfshPDPLjMz8yDczTQqub56lcVJAf8hOD/PjMT/IGpjYbdCo5vqY2kJ++HF9TG8hPn9fXlLyBmTEbNOKQH8QgP35xGP0IO9sdm/v0M+v13qQuBc7sbHfs17/4/YmZ2XcH39wgQwh1PjsFMjQaDewKNDFURRNDVTSxcDSwa9DEUBVNDFXRxMLQwAAALtHAAAAu0cAAAC5JHEZ/laon2AFm5AdxyI826QYWeg4GIcMw5AcxyI8+diECAFyigQEAXKKBAQBcooEBAFyigQEAXEp+FGLIETzeZ4SuOv3LOCybWOOwjMhPc8ZhGeWcn6QNbHNv68LlqUd9L3NZg+7TWZtZWbXFhaXa642Zh2z/sGvdp7PBv9/EssmNt/yYVc8Q+amfx/yYVctQrvlpvYGtra9Wul+Zcy2ONpZt4tGzSs/TlKONZXv74vmFn9V1/sg4nYfiMT83J6dOzPp/RKoiP/Xwlp8iO4WqGco1P603sMWFJdvZ7phZuRd+XZefePTsdA3j7YvndrSxXL3IBpwPz3xn99rXU2XZ9Hpvov5IekB+yE8M8pNXfpJ/BlaXh3ce2MzK1oUQKZpZ+XZsd9koIz+IQX7SuNHkgw9u/qIdxe6C169+sPnOrh2/O2h0nJtCftIgP4iRS34AAGhMK52RNaE0clnzIT9pkB/EaCM/jX8GdnNy6kTtA83cFfvfZ1bsxPsfIfLTPvKDGG3mp/HPwIYdvol2eN8HTX7SIj+I0UZ+Wj8K8fWrH9p+yrHyyeNsDiwdivw0i/wgRtv5afXZio6M5ry0u9n+ESI/zSM/iNF2flp7piI8TU6xMu7W1ldtvrNr3cfhU8Z4QX6aR34QI0V+kqxqFWfCo17FHGUf/PJXWe/3Jz/NID+IkSI/XE4FAOASDQwA4BINDADgEg0MAOCSu+Nlm7j2TNXZmZVqQRilMVOqBWGUxkypllRcNbDNva1ar7NzNmNy+auKKtWCMEpjplQLwiiNmVItKblpYMWAPfnj95WvqjrMwzsP7OWclRo4pVoQRmnMlGpBGKUxU6olNTcNrLC2vmp/fvaFdf7+KvqxdrY7/c3wH991XwvCKI2ZUi0IozRmSrWk4q6BLS4s2W+Xn9T2eP01je/d14IwSmOmVAvCKI2ZUi2puGtgSmsdSrUgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bqa01qFUC8IojZlSLQijNGZKtaTiroEprXUo1YIwSmOmVAvCKI2ZUi2puGtgSmsdSrUgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bra2vmqLC0u1XNOn13sTvQakUgvCKI2ZUi0IozRmSrWk4q6BmVmtZ5/HUqoFYZTGTKkWhFEaM6VaUnDTwB7eeWATj57Z0cZyrVf7LC41XmbqFKVaEEZpzJRqQRilMVOqJTU3DczsbOCaeFzPtSCM0pgp1YIwSmOmVEtKrhqYmdYCVqoFYZTGTKkWhFEaM6VaUuGClgAAl2hgAACXaGAAAJdoYAAAl2hgAACXaGAAAJdaP4y+89WXtn/YbftpkQnygxjkJy+tN7Dp6Q8v/PvbL35is0/+bZ2fT9ncPw5Ov4cYvE/xWDEGH3PUc5SpM+Tx67jvOLwxB/MTk4G6xjTkMZXyM6qGccyP+t+f63JU1+PXcd8U+bnR5IPfnJw6KaY7KaYpuX1rZizeKCkNLvPjdweNjnNTyE8a5Acx2sxP61tgc59+ZtOBsydv7m1xtnkJvd6b7N+c5Kc55Oci8lNOivy4m0rqOpt7W6lLuBJvCG3kBzHIT7uyamCbe1t2tLGcuoyR3r54bjMrrNWpIj+IQX7al00DK8JT5+UFmtB9OptdiHJAfhCD/KSRRQMbDE/x4aGSl3N37ZPH75/enu/kEyLvyA9ikJ90smhg5xXhWVxYinqcv/7tD1ceOfPR1McnZR5vvrNrL+0sRNAUm5/rcjMoNEfkx4eq+Smbm2GuylKu+cnr1Zidhmcn8EijYe7dnwv6vcFzSq4z39m17uPZKiWhJTH5Cc3NoNAckR99VfJTNTfDXJWlHPPDVFIAAJdoYAAAl7LbhehV1fNHcvggFvHID2J4zQ8NTMDm3pbdvjVT+b6pQ4S0yA9ieM6PRAO7qvsP+79c33D7h93gIJX53dyRnz7yUw356fOYn+QNrEr3T931m1JmOSiERwH5OUN+yiM/ZzzmJ3kDK4R0dJWu36TQyTBzXw5lkZ8+8lMN+enzlh+ZBhayQFQWWlP2D7s2OeFrE14F+SE/MciPz/zINDCcee+/R1f+//9+NNFSJfCI/CCGp/xwHpiqP/2m/zV4GwhBfhDDSX7YAlP1u78Mvw2EID+I4SQ/bIGpOr/2U3wXXQuCIPKDGE7ywxaYqmKtZ/A7EIL8IIaT/LAFBgBwiS0wQUpH+cAf8oMYnvIj08BUTiS8d38u6GKWZa8FFuL2rRl3JxKqSJ2fkNwMqjtH5Ke6VPmpkpth6siSx/zINDCFEwlTNq+CSjC8SZkfheZVID/VpMiPUvMqeMtP8gb28M6D0lP5NzEPmULzKtbwrlsLKn7HW9iakDo/Ss2L/JSXKj+KzctjfpI3MLPRgch10sxRikAobI16Qn76yE815KfPY34kGti4X86gylrg+fuOO/JDfmKQH7/5Sd7AuJxBX26vpy3kpy+319MW8tPn9fXInAcWcvRL6BEyGD/kBzHIj0/Jt8AKnva7NsHrJrwK8kN+YpAfn/mRaWDjrMpujPP3TR0ipEV+EMNzfmhgQjwexgod5AcxPOaHBiakCMY/p39qZmY/6/1r5G2F8EAL+UEMj/mROYgDl50PiUpg4Af5QQwP+WELTNDX/+mvV+wfd+3row8u3QauQn4Qw1N+aGBCiv3Knx9un/7s8+PLt5X2QUMH+UEMj/mRaWCpZxNX4HEqFxXkh/zEID8+8yPTwDwttLp5nspFBfkhPzHIj8/8JG9gqWcTV5Hja2oD+enL8TW1gfz0eX1NyRuYGbNBIw75QQzy4xeH0f+/ne2O/foXvz+56ne+O/jmRq/3pq2S4EBIbgaRI1TJzTDjniUa2Dk0MVRBE0MVNLF4NLABNDFUQRNDFTSxODQwAIBLNDAAgEs0MACASxKH0V+l6gl2gBn5QRzyo026gYWeg0HIMAz5QQzyo49diAAAl2hgAACXaGAAAJdoYAAAl2hgAACXkh+FGHIEj/cZoatO8TIOyybWOCwj8tOccVhGOecnaQPb3Nu6cHnqUd/LXNag+3TWZlZWbXFhqeHqywVj/7Br3aezwb/fxLLJjff8FEJyRH7ql0t+zhuVpVzz03oDW1tfrXS/MudaHG0s28SjZ5Wep3BzcurKCTb3D7ulHu9oY9nevnh+4Wd1nT8yTuehqOfnutwMCs0R+amHan7K5maYq7KUa35ab2CLC0u2s90xs3Iv/LouP/Ho2ekaxtsXz+1oY7l6kQ04H575zu61r6fKsun13pRurN6QH/ITg/zklZ/kn4HV5eGdBzazsnUhRIpmVr4d2102ysgPYpCfNG40+eB1bBajvGJ3wetXP9h8Z9eO3x00Os5NIT9pkB/EyCU/AAA0ppXOyJpQGrms+ZCfNMgPYrSRn8Y/A7s5OXWi9oFm7or97zMrduL9jxD5aR/5QYw289P4Z2DDDt9EO7zvgyY/aZEfxGgjP60fhfj61Q9tP+VY+eRxNgeWDkV+mkV+EKPt/LT6bEVHRnNe2t1s/wiRn+aRH8RoOz+tPVMRnlRTrIyDtfVVm+/sWvdx+JQxXpCf5pEfxEiRnySrWsWZ8KhXMUfZB7/8Vdb7/clPM8gPYqTID5dTAQC4RAMDALhEAwMAuEQDAwC45O542SauPVN1dmalWhBGacyUakEYpTFTqiUVVw1sc2+r1uvsnM2YXP6qokq1IIzSmCnVgjBKY6ZUS0puGlgxYE/++H3lq6oO8/DOA3s5Z6UGTqkWhFEaM6VaEEZpzJRqSc1NAyusra/an599YZ2/v4p+rJ3tTn8z/Md33deCMEpjplQLwiiNmVItqbhrYIsLS/bb5Se1PV5/TeN797UgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bqa01qFUC8IojZlSLQijNGZKtaTiroEprXUo1YIwSmOmVAvCKI2ZUi2puGtgSmsdSrUgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bqa01qFUC8IojZlSLQijNGZKtaTiroGtra/a4sJSLdf06fXeRK8BqdSCMEpjplQLwiiNmVItqbhrYGZW69nnsZRqQRilMVOqBWGUxkyplhTcNLCHdx7YxKNndrSxXOvVPotLjZeZOkWpFoRRGjOlWhBGacyUaknNTQMzOxu4Jh7Xcy0IozRmSrUgjNKYKdWSkqsGZqa1gJVqQRilMVOqBWGUxkypllS4oCUAwCUaGADAJRoYAMAlGhgAwCUaGADAJRoYAMCl1g+j73z1pe0fdtt+WmSC/CAG+clL6w1sevrDC//+9ouf2OyTf1vn51M294+D0+8hit8dfIwYg481qr7i52XF1HzdfcfhjVlnfmLuO0pobqo+V0wOr3u945ifmHFpMj+j6iI/F91o8sFvTk6dFNOdFNOU3L41MxZvlJQGl/nxu4NGx7kp5CcN8oMYbean9S2wuU8/s+nA2ZM397Y427yEXu9N9m9O8tMc8nMR+SknRX7cTSV1nc29rdQlXIk3hDbygxjkp11ZNbDNvS072lhOXcZIb188t5kV1upUkR/EID/ty6aBFeGp8/ICTeg+nc0uRDkgP4hBftLIooENhqf48FDJy7m79snj909vz3fyCZF35AcxyE86WTSw84rwLC4sXfu7f/3bH2o/OuajqY9Phv18vrNrL+0sRNAUmp8mslMYliHy48N1+WkyN8MUWco1P3m9GrPT8Oxcc6TRvftzjdUweK5JYb6za93Hs409L+KF5KfJ7BSGZYj86LsqP23kZpgiSznmh6mkAAAu0cAAAC5ltwvRq6rnj+TwQSzikR/E8JofGpiAzb0tu31rpvJ9U4cIaZEfxPCcH4kGdlX3H/Z/ub7h9g+7wUEq87u5Iz995Kca8tPnMT/JG1iV7p+66zelzHJQCI8C8nOG/JRHfs54zE/yBlYI6egqXb9JoZNh5r4cyiI/feSnGvLT5y0/Mg0sZIGoLLSm7B92bXLC1ya8CvJDfmKQH5/5kWlgOPPef4+u/P///WiipUrgEflBDE/54TwwVX/6Tf9r8DYQgvwghpP8sAWm6nd/GX4bCEF+EMNJftgCU3V+7af4LroWBEHkBzGc5IctMFXFWs/gdyAE+UEMJ/lhCwwA4BJbYIKUjvKBP+QHMTzlR6aBtXki4b37c41dzHLUtcBC3L414+5EQhVt5aep7BRiMkR+qms6P03nZpiyWfKYH5kG1taJhKrNq6ASDG/ayI9y8yqQn2qazI+H5lXwlp/kDezhnQelp/KvOg+ZevMq1vCuWwsqfsdb2JrQVn48NC/yU17T+fHUvDzmJ3kDMxsdiFwnzRylCATT2pRDfvrITzXkp89jfiQa2LhfzqDKWuD5+4478kN+YpAfv/lJ3sC4nEFfbq+nLeSnL7fX0xby0+f19cicBxZy9EvoETIYP+QHMciPT8m3wAqe9rs2wesmvAryQ35ikB+f+ZFpYOOsym6M8/dNHSKkRX4Qw3N+aGBCPB7GCh3kBzE85ocGJqQIxj+nf2pmZj/r/WvkbYXwQAv5QQyP+ZE5iAOXnQ+JSmDgB/lBDA/5YQtM0Nf/6a9X7B937eujDy7dBq5CfhDDU35oYEKK/cqfH26f/uzz48u3lfZBQwf5QQyP+ZFpYG3ORq/K41QuKsgP+YlBfnzmR6aBeVpodfM8lYsK8kN+YpAfn/lJ3sDanI1eWY6vqQ3kpy/H19QG8tPn9TUlb2BmzAaNOOQHMciPX2N1GP3Odsd+/Yvfn9T9uN8dfHOj13tT98NCSFPZKZChPDWdm2HGKUtj1cDMaGKojiaGKmhizRm7BmZGE0N1NDFUQRNrxlg2MACAfzQwAIBLNDAAgEsSh9FfpeoJdoAZ+UEc8qNNuoGFnoNByDAM+UEM8qOPXYgAAJdoYAAAl2hgAACXaGAAAJdoYAAAl5IfhRhyBI/3GaGrTucyDssm1jgsI/LTHJbRaB6WTdItsM29rUtXAR32vcxhqt2ns7a2vmr37s9d+dWkXu/NhS+z/tVcu09ngx+jiWWTm1T5aQP5aV7b+Uml13uTbX5a3wJbW1+tdL8yC+poY9kmHj279vduTk7VPrnm/mF3ZE1vXzy/8LO6Bj91iNqkkp8mslMYliHyU4/U+WkyN8MUWco1P603sMWFJdvZ7phZuRd+3abqxKNnp2sYb188t6ON5epFNuB8eOY7u9e+nirLpljTyhn5IT8xyE9e+Un+GVhdHt55YDMrWxdCpGhm5dvk+41xGflBDPKTxo0mH7ztzWX0FbsLXr/6weY7u3b87qDRcW4K+UmD/CBGLvkBAKAxrXRG1oTSyGXNh/ykQX4Qo438NP4Z2M3JqRO1DzRzV+x/n1mxE+9/hMhP+8gPYrSZn8Y/Axt2+Cba4X0fNPlJi/wgRhv5af0oxNevfmj7KcfKJ4+zObB0KPLTLPKDGG3np9VnKzoymvPS7mb7R4j8NI/8IEbb+WntmYrwLC4stfWUY2dtfdXmO7vWfRw+ZYwX5Kd55AcxUuQnyapWcSY86nX71oztH3btg1/+Kuv9/uSnGeQHMVLkh8upAABcooEBAFyigQEAXKKBAQBccne8bBPXnqk6O7NSLQijNGZKtSCM0pgp1ZKKqwa2ubdV63V2zmZM3io9cEq1IIzSmCnVgjBKY6ZUS0puGlgxYE/++H3lq6oO8/DOA3s5Z6UGTqkWhFEaM6VaEEZpzJRqSc1NAyusra/an599YZ2/v4p+rJ3tTn8z/Md33deCMEpjplQLwiiNmVItqbhrYIsLS/bb5Se1PV5/TeN797UgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bqa01qFUC8IojZlSLQijNGZKtaTiroEprXUo1YIwSmOmVAvCKI2ZUi2puGtgSmsdSrUgjNKYKdWCMEpjplRLKu4amNJah1ItCKM0Zkq1IIzSmCnVkoq7Bqa01qFUC8IojZlSLQijNGZKtaTiroGtra/a4sJSLdf06fXeRK8BqdSCMEpjplQLwiiNmVItqbhrYGZW69nnsZRqQRilMVOqBWGUxkyplhTcNLCHdx7YxKNndrSxXOvVPotLjZeZOkWpFoRRGjOlWhBGacyUaknNTQMzOxu4Jh7Xcy0IozRmSrUgjNKYKdWSkqsGZqa1gJVqQRilMVOqBWGUxkypllS4oCUAwCUaGADAJRoYAMAlGhgAwCUaGADAJRoYAMCl1g+j73z1pe0fdtt+WmSC/CAG+clL6w1sevrDC//+9ouf2OyTf1vn51M294+D0+8hYu4b+pjX/buswVqLxytz31E1jMMb01t+Ro1ZXfmp8/WOY35i3td1/U0IecxR/y6ryfdLivzcaPLBb05OnRTTnRTTlNy+NTMWb5SUBpf58buDRse5KeQnDfKDGG3mp/UtsLlPP7PpwNmTN/e2ONu8hF7vTfZvTvLTHPJzEfkpJ0V+3E0ldZ3Nva3UJVyJN4Q28oMY5KddWTWwzb0tO9pYTl3GSG9fPLeZFdbqVJEfxCA/7cumgRXhqfPyAk3oPp3NLkQ5ID+IQX7SyKKBDYan+PBQycu5u/bJ4/dPb8938gmRd+QHMchPOlk0sPOK8CwuLF34+V//9oekR1LNd+zkpZ2FCJoG85M6NwXy44PqkZu55ie7mTiKPz47253TLwW3b83IrZXhsuKKtCq5KRy/O7hBfvQpNi+zfPOTXQMDAIwHGhgAwKW8dog6VvX8kRw+iEU88oMYXvNDAxOwubdlt2/NVL5v6hAhLfKDGJ7zI9HArur+w/4v1zfc/mE3OEhlfjd35KeP/FRDfvo85id5A6vS/VN3/aaUWQ4K4VFAfs6Qn/LIzxmP+UnewAohHV2l6zcpdDLM3JdDWeSnj/xUQ376vOVHpoGFLBCVhdaU/cOuTU742oRXQX7ITwzy4zM/Mg0MZ97779GV//+/H020VAk8Ij+I4Sk/nAem6k+/6X8N3gZCkB/EcJIftsBU/e4vw28DIcgPYjjJD1tgqs6v/RTfRdeCIIj8IIaT/LAFpqpY6xn8DoQgP4jhJD9sgQEAXGILTJDSUT7wh/wghqf8yDSwOk8kPH8tp3v355JflPCjqY9Ppqc/vPYkwdu3ZtydSKii7hNRFXJTFvmpjhOZfeZHpoE1cSKhwh+honmFUgmGN3WA1p89AAADMElEQVTmRyE3gz6a+vgk5I8L+amGE5n7vL3G5A3s4Z0HpafyD5mHTOGPUNnmVazhhW6peQtbE5rIT+rcDArdgic/5TX198cjj/lJ3sDMRgci10kzRykCwdpgOeSnj/xUQ376POZHooGN++UMqqwFnr/vuCM/5CcG+fGbn+QNjMsZ9OX2etpCfvpyez1tIT99Xl+PzHlgIR9Qhx4hg/FDfhCD/PiUfAus4Gm/axO8bsKrID/kJwb58ZkfmQY2zqrsxjh/39QhQlrkBzE854cGJsTjYazQQX4Qw2N+aGBCimD8c/qnZmb2s96/Rt5WCA+0kB/E8JgfmYM4cNn5kKgEBn6QH8TwkB+2wAR9/Z/+esX+cde+Pvrg0m3gKuQHMTzlhwYmpNiv/Pnh9unPPj++fFtpHzR0kB/E8JgfmQbGbNA+p3JRQX7ITwzy4zM/Mg3M00Krm+epXFSQH/ITg/z4zE/yBsZs0H05vqY2kJ++HF9TG8hPn9fXlLyBmTEbNOKQH8QgP35lexj9znbHfv2L35+krOG7g29u9HpvUpaAClLnZhA5AobLtoGZ0cRQjUJuBn138I3URTYBBVk3MDONP0Y0MX8UcgPgatk3MABAnmhgAACXsmxg9+7PpS4BANAwicPor1L1BDvAjPwgDvnRJt3AQs/BIGQYhvwgBvnRl+UuRABA/mhgAACXaGAAAJdoYAAAl2hgAACXkh+FGHIEz7jOCM2yuR7LaDSWzfVYRqN5WDZJt8A297YuXQV02Pcyh6l2n87a2vqq3bs/d/qlYP+wa92ns8G/38SyyU1T+dnc25LJTeHm5NQJ+alXU/m5OTklN4dmrvlpfQtsbX210v3KLKijjWWbePTsws9Sh+poY9nevnh+4Wd1DX7qELWp7fykzk2B/NSjxfxI5KaQa35ab2CLC0u2s90xs3Iv/LpN1YlHz063cN6+eG5HG8vVi2zA+fDMd3avfT1Vlk2v98b2D7vVCnSC/JCfGOQnr/wk/wysLg/vPLCZla0LIVI0s/Jt8v3GuIz8IAb5SaPRi+Sp7H4ZN8XugtevfrD5zq4dvztweTFE8pMG+UGMNvPzf/10OiVd/6fWAAAAAElFTkSuQmCC');
@@ -499,7 +517,7 @@ function nearestTree(r) { // where a robot walks when it has nothing in sight
 function pickTarget(r) { // the player if inside the (small) scan range and in sight, otherwise the nearest visible tree
   const cx = r.x + r.w / 2, my = r.y + r.h - 44;
   const pc = { kind: 'player', x: P.x + P.w / 2, y: P.y + P.h * 0.45 };
-  if (Math.hypot(pc.x - cx, pc.y - my) <= (r.aggro > 0 ? 900 : r.scanR) && clearLine(cx, my, pc.x, pc.y)) return pc;
+  if (!P.dead && Math.hypot(pc.x - cx, pc.y - my) <= (r.aggro > 0 ? 900 : r.scanR) && clearLine(cx, my, pc.x, pc.y)) return pc;
   let best = null, bd = 1e9;
   for (const t of TREES) if (!t.dead) for (const pt of t.pts) {
     const d = Math.hypot(pt.x - cx, pt.y - my);
@@ -526,30 +544,48 @@ function natureWins() { // the timer ran out with at least one tree standing
   SPAWNQ.length = 0; BULLETS.length = 0;
 }
 function hurtPlayer(d) {
-  if (P.dead) return;
+  if (P.dead || P.invuln > 0) return; // spawn protection after coming back
   P.hp -= d; P.hurt = 0.15;
-  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 0; mouse.down = false; burst(P.x + P.w / 2, P.y + P.h / 2, 32, ['#e5533d', '#8a2a22', '#3d5a3a', '#e6c29a'], 300); }
+  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 0; mouse.down = false; TOMB = { x: P.x + P.w / 2, y: surfaceBelow(P.x + P.w / 2, P.y + P.h), cy: P.y + P.h, vy: 0, fade: 0 }; burst(P.x + P.w / 2, P.y + P.h / 2, 32, ['#e5533d', '#8a2a22', '#3d5a3a', '#e6c29a'], 300); }
+}
+function surfaceBelow(x, y) { // top of the first platform, ledge, hill or floor piece under (x, y)
+  let best = 1e9;
+  for (const p of PLATFORMS) if (x >= p.x && x <= p.x + p.w && p.y >= y - 6 && p.y < best) best = p.y;
+  for (const l of LEDGES) if (x >= l.x && x <= l.x + l.w && l.y >= y - 6 && l.y < best) best = l.y;
+  for (const h of HILLS) { const d = Math.abs(x - h.cx); if (d <= h.k * T) { const sy = h.apexY + d; if (sy >= y - 6 && sy < best) best = sy; } }
+  return best === 1e9 ? 1500 : best;
+}
+function revive() { // the countdown ended: back at the start, briefly protected; the game never stopped
+  Object.assign(P, { x: 200, y: 1400, vx: 0, vy: 0, hp: P.max, fuel: 100, dead: false, deadT: 0, hurt: 0, cool: 0, invuln: 2 }); // ammo and coins are kept
+  if (TOMB) TOMB.fade = 0.001;
+  cam.x = clampV(P.x + P.w / 2 - vw / 2, 0, WORLD.w - vw); cam.y = clampV(P.y + P.h / 2 - VIEW_H / 2, 0, WORLD.h - VIEW_H);
+  burst(P.x + P.w / 2, P.y + P.h / 2, 18, ['#8be36a', '#c9f5b5', '#fff'], 200);
 }
 function respawn() { // restart the run
-  Object.assign(P, { x: 200, y: 1400, vx: 0, vy: 0, hp: P.max, fuel: 100, dead: false, deadT: 0, hurt: 0, cool: 0, ammo: 40 });
-  BULLETS.length = 0; PARTS.length = 0; FLOATS.length = 0; KILLS = 0; ROBOTS.length = 0; DRONES.length = 0; TIMER = 600; // coins are kept
-  for (const t of TREES) { t.hp = t.max; t.dead = false; t.hurt = 0; }
+  Object.assign(P, { x: 200, y: 1400, vx: 0, vy: 0, hp: P.max, fuel: 100, dead: false, deadT: 0, hurt: 0, cool: 0, ammo: 40, invuln: 0 });
+  TOMB = null; BULLETS.length = 0; PARTS.length = 0; FLOATS.length = 0; KILLS = 0; ROBOTS.length = 0; DRONES.length = 0; TIMER = 600; // coins are kept
+  for (const t of TREES) { t.hp = t.max; t.dead = false; t.hurt = 0; t.cool = 1.5; t.cast = 0; t.tgt = null; }
+  SPELLS.length = 0; IMPACTS.length = 0;
   OVER = null;
   SPAWNQ.length = 0; DOOR.state = 'closed'; DOOR.f = 0; DOOR.t = 0; genChests(); resetHammers();
   ROBOT_X.forEach((x, i) => spawnRobot(i, x));
   spawnDrone();
 }
-function damage(r, d, dir) {
-  r.hp -= d; r.hurt = 0.1; r.vx += dir * 40; r.aggro = 3; // getting shot makes it notice you for a few seconds
-  if (r.hp <= 0) { r.dead = true; r.respawn = 5; KILLS++; COINS += 25; FLOATS.push({ x: r.x + r.w / 2, y: r.y, t: 0 }); burst(r.x + r.w / 2, r.y + r.h / 2, 24, ['#777', '#555', '#ffb02e', '#ddd'], 280); }
+function damage(r, d, dir, src = 'player') { // src: who dealt the damage ('player' or 'tree')
+  r.hp -= d; r.hurt = 0.1; r.vx += dir * 40; if (src === 'player') r.aggro = 3; // getting shot makes it notice you for a few seconds
+  if (r.hp <= 0) { r.dead = true; r.respawn = 5; KILLS++;
+    if (src === 'player') { COINS += 25; FLOATS.push({ x: r.x + r.w / 2, y: r.y, t: 0 }); }                                        // the player got the last hit: coins
+    else FLOATS.push({ x: r.x + r.w / 2, y: r.y, t: 0, text: 'Tree kill', color: '#8be36a' });                                // a tree finished it: no coins
+    burst(r.x + r.w / 2, r.y + r.h / 2, 24, ['#777', '#555', '#ffb02e', '#ddd'], 280); }
 }
 function updateWorld(dt) {
-  const px = P.x + P.w / 2, halted = P.dead || !!OVER;
+  const px = P.x + P.w / 2, halted = !!OVER; // robots, drones, door, chests and the timer keep running while the player is dead
   if (!halted) {
-    updateDoor(dt); updateChests(dt); updateHammers(dt);
+    updateDoor(dt); updateChests(dt); updateHammers(dt); updateTreeCasts(dt);
     TIMER = Math.max(0, TIMER - dt);                 // 10-minute survival countdown
     if (TIMER <= 0) natureWins();
   }
+  updateTomb(dt);
   for (const d of DRONES) updateDrone(d, dt, halted || !!OVER);
   P.healing = false;
   if (!P.dead) for (const t of TREES) if (treeNear(t)) { P.healing = true; break; }
@@ -688,7 +724,7 @@ function genChests() { // 6 chests: mostly ammo, some coins, always at least 2 w
   while (types.filter(t => t === 'ammo').length < 2) types[types.indexOf('coins')] = 'ammo';
   types.forEach(addChest);
 }
-const chestNear = c => c.state === 'closed' && Math.abs(P.x + P.w / 2 - c.x) < 60 && Math.abs(P.y + P.h - c.y) < 50;
+const chestNear = c => !P.dead && c.state === 'closed' && Math.abs(P.x + P.w / 2 - c.x) < 60 && Math.abs(P.y + P.h - c.y) < 50;
 function giveLoot(c) {
   if (c.type === 'ammo') {
     const n = 40 + Math.floor(Math.random() * 11); P.ammo += n; // 40-50 rounds per ammo chest, no cap
@@ -752,7 +788,7 @@ function emergeDrone(d) {
 }
 function pickDroneTarget(d) { // the player if within sight, otherwise a tree
   const cx = d.x + d.w / 2, cy = d.y + d.h / 2, pc = { kind: 'player', x: P.x + P.w / 2, y: P.y + P.h * 0.45 };
-  if (Math.hypot(pc.x - cx, pc.y - cy) <= (d.aggro > 0 ? 950 : 650) && clearLine(cx, cy, pc.x, pc.y)) return pc;
+  if (!P.dead && Math.hypot(pc.x - cx, pc.y - cy) <= (d.aggro > 0 ? 950 : 650) && clearLine(cx, cy, pc.x, pc.y)) return pc;
   let best = null, bd = 1e9;
   for (const t of TREES) if (!t.dead) for (const pt of t.pts) { const dd = Math.hypot(pt.x - cx, pt.y - cy); if (dd <= 700 && dd < bd && clearLine(cx, cy, pt.x, pt.y)) { best = { kind: 'tree', tree: t, x: pt.x, y: pt.y }; bd = dd; } }
   return best;
@@ -764,11 +800,12 @@ function droneShoot(d) {
   const ang = Math.atan2(ty - my0, tx - mx0) + (Math.random() - 0.5) * 0.14;
   BULLETS.push({ x: mx0, y: my0, vx: Math.cos(ang) * 650, vy: Math.sin(ang) * 650, life: 1.6, enemy: true, drone: true, dmg: 7, tree: tg.kind === 'tree' ? tg.tree : null }); // hits harder than a robot's 4
 }
-function damageDrone(d, dmg) {
-  d.hp -= dmg; d.hurt = 0.1; d.aggro = 3;
+function damageDrone(d, dmg, src = 'player') {
+  d.hp -= dmg; d.hurt = 0.1; if (src === 'player') d.aggro = 3;
   if (d.hp <= 0) {
-    d.dead = true; d.dying = 0.55; d.respawn = 8; KILLS++; COINS += 50;
-    FLOATS.push({ x: d.x + d.w / 2, y: d.y, t: 0, text: '+50', color: '#ffd24a' });
+    d.dead = true; d.dying = 0.55; d.respawn = 8; KILLS++;
+    if (src === 'player') { COINS += 50; FLOATS.push({ x: d.x + d.w / 2, y: d.y, t: 0, text: '+50', color: '#ffd24a' }); }
+    else FLOATS.push({ x: d.x + d.w / 2, y: d.y, t: 0, text: 'Tree kill', color: '#8be36a' });
     burst(d.x + d.w / 2, d.y + d.h / 2, 20, ['#ff5aa8', '#555', '#ffb02e', '#ddd'], 260);
   }
 }
@@ -886,6 +923,78 @@ function drawHammers() {
   }
 }
 placeHammers();
+// ---------- PLAYER TOMB ----------
+const TOMB_IMG = new Image(); TOMB_IMG.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAA/CAMAAACYYRsaAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoV2luZG93cykiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6RTA4NTkyQjk1RjlBMTFFQUEzQkNENkU5MDMyQTM5NTgiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6RTA4NTkyQkE1RjlBMTFFQUEzQkNENkU5MDMyQTM5NTgiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpFMDg1OTJCNzVGOUExMUVBQTNCQ0Q2RTkwMzJBMzk1OCIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDpFMDg1OTJCODVGOUExMUVBQTNCQ0Q2RTkwMzJBMzk1OCIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/Pt10+voAAAAPUExURSUTGqesulZYe8rm9f///8EfS08AAAAFdFJOU/////8A+7YOUwAAAVlJREFUeNq81tGSwyAIBVDA/v83bxKjAeRC3O6sM31pOYNFgqFPuWiu+U0dz3NRhVy8UYTim1o1svGhWhBxa1gh1FqiYqQSiTgkEqOjXo+R83OuiaRAV6xBgtGyOYO6omR3I1nbRbdptymQ2+VAV/0oN6rk36BTUd1Cv0ajePxXaBTMtN2DRs+GSCKkng4KdpcagFaTImQGikpOxT+a3RegBpBgBOeD/BeSGFH0HC2JciRxogTpwjt0HBRETy5rctTmSLGJIBKHBKE1UYS4QrGBSJ3UHnLTIdweGCquDK4QyQ3Yg4NzQtPrmV2qj0gZ8Jw7M1HPs4fmGFpc7yFbjI7uy0I36TK6AoQma2SO8pEZrHCyIvTWeNReo2d374xHvI2uqBDJBuIM6ag3ifh8uf0KsUXALEgY3WQA9dfNOpFG40atSjeQ/pV5uc0zpAabW95c57S9Pj8CDADnOx/EazoOwgAAAABJRU5ErkJggg=='; // 52x63 stone, drawn 1:1
+function updateTomb(dt) {
+  if (!TOMB) return;
+  if (TOMB.cy < TOMB.y) { TOMB.vy += 1800 * dt; TOMB.cy = Math.min(TOMB.y, TOMB.cy + TOMB.vy * dt); if (TOMB.cy >= TOMB.y) burst(TOMB.x, TOMB.y - 4, 12, ['#9aa3b5', '#6b7488', '#fff'], 160); } // drops if it died in the air
+  if (TOMB.fade > 0) { TOMB.fade += dt; if (TOMB.fade > 2) TOMB = null; }
+}
+function drawTomb() {
+  if (!TOMB || !TOMB_IMG.naturalWidth) return;
+  const x = TOMB.x - cam.x, y = TOMB.cy - cam.y;
+  if (x < -60 || x > vw + 60 || y < -80 || y > VIEW_H + 80) return;
+  ctx.globalAlpha = TOMB.fade > 0 ? Math.max(0, 1 - TOMB.fade / 2) : 1;
+  ctx.drawImage(TOMB_IMG, Math.floor(x - 26), Math.floor(y - 60), 52, 63);
+  ctx.globalAlpha = 1;
+}
+// ---------- TREE SPELLS: living trees cast a homing bud at one enemy at a time (2 casts kill a robot) ----------
+const SPELL_SHEET = new Image(); SPELL_SHEET.src = 'data:image/png;base64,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';
+const SPELL_BOX = [[1, 1, 38, 47], [41, 1, 85, 41], [89, 1, 138, 41], [140, 1, 182, 37], [184, 1, 220, 37], [222, 1, 255, 28], [1, 49, 45, 84], [47, 49, 88, 84], [90, 49, 122, 79], [129, 49, 177, 79], [179, 49, 203, 69], [205, 49, 221, 69]];
+const SPELLS = [], IMPACTS = [];
+const TREE_RANGE = 780, TREE_DMG = 30, CAST_TIME = 0.45, TREE_COOLDOWN = 2.4; // 30 damage: robots have 60 HP, drones 40 -> two casts each
+for (const t of TREES) { t.cool = 1 + Math.random() * 1.5; t.cast = 0; t.tgt = null; }
+function pickEnemy(x, y, range) { // nearest living robot or drone in range
+  let best = null, bd = range;
+  for (const e of ROBOTS) if (!e.dead) { const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y); if (d < bd) { bd = d; best = e; } }
+  for (const e of DRONES) if (!e.dead) { const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y); if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+function updateTreeCasts(dt) {
+  for (const t of TREES) {
+    if (t.dead) { t.cast = 0; continue; }
+    const ox = t.box.x + t.box.w / 2, oy = t.y - t.box.h * 0.62; // casting point in the canopy
+    if (t.cast > 0) {
+      t.cast -= dt;
+      if (t.cast <= 0) { // release: one bud at one target
+        const e = t.tgt && !t.tgt.dead ? t.tgt : pickEnemy(ox, oy, TREE_RANGE);
+        if (e) SPELLS.push({ x: ox, y: oy, tgt: e, v: 260, t: 0 }); else burst(ox, oy, 8, ['#9bdc7a', '#f08cb5', '#fff'], 120);
+        t.cool = TREE_COOLDOWN;
+      }
+    } else { t.cool -= dt; if (t.cool <= 0) { const e = pickEnemy(ox, oy, TREE_RANGE); if (e) { t.cast = CAST_TIME; t.tgt = e; } else t.cool = 0.4; } }
+  }
+  for (let i = SPELLS.length - 1; i >= 0; i--) {
+    const s = SPELLS[i]; s.t += dt;
+    if (!s.tgt || s.tgt.dead) s.tgt = pickEnemy(s.x, s.y, TREE_RANGE); // target died on the way: look for another, else fizzle
+    if (!s.tgt || s.t > 4) { burst(s.x, s.y, 8, ['#9bdc7a', '#f08cb5', '#fff'], 120); SPELLS.splice(i, 1); continue; }
+    const e = s.tgt, cx = e.x + e.w / 2, cy = e.y + e.h / 2, dx = cx - s.x, dy = cy - s.y, dist = Math.hypot(dx, dy) || 1;
+    s.v = Math.min(780, s.v + 900 * dt); s.x += dx / dist * s.v * dt; s.y += dy / dist * s.v * dt; s.ang = Math.atan2(dy, dx);
+    if (Math.random() < 0.7) PARTS.push({ x: s.x + (Math.random() - 0.5) * 8, y: s.y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50, g: 0, life: 0.3, c: Math.random() < 0.5 ? '#9bdc7a' : '#f08cb5' });
+    if (Math.abs(cx - s.x) < e.w / 2 + 12 && Math.abs(cy - s.y) < e.h / 2 + 12) { // hit: only this one enemy is damaged
+      if (e.isDrone) damageDrone(e, TREE_DMG, 'tree'); else damage(e, TREE_DMG, Math.sign(dx), 'tree');
+      IMPACTS.push({ x: cx, y: cy, t: 0 }); SPELLS.splice(i, 1);
+    }
+  }
+  for (let i = IMPACTS.length - 1; i >= 0; i--) { IMPACTS[i].t += dt; if (IMPACTS[i].t > 0.7) IMPACTS.splice(i, 1); }
+}
+function spellSprite(i, x, y, sc, rot, alpha) {
+  const b = SPELL_BOX[i], w = b[2] - b[0], h = b[3] - b[1];
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(rot || 0); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+  ctx.drawImage(SPELL_SHEET, b[0], b[1], w, h, -w * sc / 2, -h * sc / 2, w * sc, h * sc); ctx.restore();
+}
+function drawSpellFx() {
+  if (!SPELL_SHEET.naturalWidth) return;
+  const now = performance.now();
+  for (const t of TREES) if (!t.dead && t.cast > 0) { // magic circle blooming in the canopy
+    const p = 1 - t.cast / CAST_TIME, x = t.box.x + t.box.w / 2 - cam.x, y = t.y - t.box.h * 0.62 - cam.y;
+    spellSprite(Math.floor(now / 90) % 2 ? 2 : 0, x, y, 2, now / 700, Math.min(1, p * 3) * (0.75 + 0.25 * Math.sin(now / 60)));
+  }
+  for (const s of SPELLS) spellSprite(11, s.x - cam.x, s.y - cam.y, 2, (s.ang || 0) + Math.PI / 2, 1); // the bud, tip first
+  for (const m of IMPACTS) { // bloom burst on the target
+    const k = m.t < 0.1 ? 4 : m.t < 0.25 ? 3 : m.t < 0.4 ? 6 : m.t < 0.55 ? 9 : 8;
+    spellSprite(k, m.x - cam.x, m.y - cam.y, 2, 0, m.t > 0.55 ? 1 - (m.t - 0.55) / 0.15 : 1);
+  }
+}
 function draw() {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -898,10 +1007,11 @@ function draw() {
   for (const p of LEDGES) drawLedge(p);
   drawGrass();
   drawChests();
+  drawTomb();
   drawDoor();
   drawRobots();
   drawDrones();
-  drawPlayer(); drawPlayerBar(); drawFx(); drawWaterFront(); drawHUD();
+  drawPlayer(); drawPlayerBar(); drawSpellFx(); drawFx(); drawWaterFront(); drawHUD();
 }
 
 let last = performance.now();
